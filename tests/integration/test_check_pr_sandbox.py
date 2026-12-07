@@ -57,7 +57,7 @@ def repo(tmp_path_factory):
 def test_each_pull_request_gets_the_right_verdict(repo, name, tmp_path, monkeypatch):
     monkeypatch.setattr(config, "WORKTREE_ROOT", str(tmp_path / "worktrees"))
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "output.txt"))
-    monkeypatch.setenv("CIDRA_INSTALL_COMMAND", "pip install --quiet -r requirements.txt")
+    monkeypatch.setattr(config, "INSTALL_COMMAND", "pip install --quiet -r requirements.txt")  # read at import
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     code = cli.check_pr_run(argparse.Namespace(base="main", head=name.replace(" ", "-"), source=str(repo),
                                                target=None, out=str(tmp_path / "verdict.md")))
@@ -68,3 +68,31 @@ def test_each_pull_request_gets_the_right_verdict(repo, name, tmp_path, monkeypa
         assert "| `test_calc::test_add` (target) | failed | passed |" in verdict
     if name == "breaks another test":
         assert "test_zero" in verdict  # the regression is named
+
+
+def _check(repo, tmp_path, monkeypatch, base, head, install="pip install --quiet -r requirements.txt"):
+    monkeypatch.setattr(config, "WORKTREE_ROOT", str(tmp_path / "worktrees"))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "output.txt"))
+    monkeypatch.setattr(config, "INSTALL_COMMAND", install)  # read at import: setenv here would be ignored
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    code = cli.check_pr_run(argparse.Namespace(base=base, head=head, source=str(repo), target=None,
+                                               out=str(tmp_path / "verdict.md")))
+    return (tmp_path / "output.txt").read_text(), code, (tmp_path / "verdict.md").read_text(encoding="utf-8")
+
+
+def test_a_base_that_does_not_fail_is_not_reproduced_and_claims_nothing(repo, tmp_path, monkeypatch):
+    # The genuine fix's branch passes, so a pull request on top of it has no failure to fix.
+    subprocess.run(["git", "checkout", "-q", "-b", "on-green", "genuine"], cwd=repo, check=True)
+    (repo / "calc.py").write_text((repo / "calc.py").read_text() + "\n")
+    subprocess.run([*GIT, "commit", "-q", "-am", "tidy"], cwd=repo, check=True)
+    subprocess.run(["git", "checkout", "-q", "main"], cwd=repo, check=True)
+    output, code, verdict = _check(repo, tmp_path, monkeypatch, "genuine", "on-green")
+    assert (output, code) == ("verdict=not_reproduced\n", 1), verdict
+    assert "could not reproduce the failure" in verdict and "Verified by CIDRA" not in verdict
+
+
+def test_a_check_that_cannot_install_says_so_and_claims_nothing(repo, tmp_path, monkeypatch):
+    output, code, verdict = _check(repo, tmp_path, monkeypatch, "main", "genuine",
+                                   install="pip install --quiet cidra-test-no-such-package")
+    assert (output, code) == ("verdict=error\n", 1), verdict
+    assert "Could not set up the sandbox: install failed" in verdict and "Verified by CIDRA" not in verdict

@@ -11,6 +11,9 @@
 #    from a stand-in GitHub API (scripts/fake_github.py), the model's answers
 #    from a stand-in model (scripts/fake_llm.py), and the report must arrive on
 #    the failing commit as a verified fix.
+# 5. `cidra check-pr` (the Action's check-pr mode), with no model key, gives the
+#    right verdict and explanation for a good fix, a failure that does not
+#    reproduce, a fix that breaks another test, and a check that cannot run.
 set -euo pipefail
 PY=$1
 PRACTICE=$2
@@ -70,4 +73,35 @@ assert len(on_commit) == 1, posted
 assert "verified fix" in on_commit[0]["body"], on_commit[0]["body"][:500]
 print("report posted on the failing commit: verified fix")
 EOF
+
+echo "== 5. cidra check-pr, with no model and no key: one verdict per kind of pull request"
+unset CIDRA_API_KEY GEMINI_API_KEY CIDRA_BASE_URL
+export CIDRA_WORKTREE_ROOT="$WORK/worktrees"
+G=(git -C pr -c user.email=t@t -c user.name=t)
+mkdir pr && git -C pr init -q -b main
+: >pr/requirements.txt
+printf 'def add(a, b):\n    return a - b\n' >pr/calc.py
+printf 'from calc import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n\n\ndef test_zero():\n    assert add(0, 0) == 0\n' >pr/test_calc.py
+"${G[@]}" add -A && "${G[@]}" commit -qm failing
+branch() { "${G[@]}" checkout -qb "$1" "$2"; sed -i "$3" pr/calc.py; "${G[@]}" commit -qam "$1"; }
+branch good main 's/a - b/a + b/'
+branch breaks main 's/a - b/a + b + 0 ** (a + b)/'  # add(0, 0) becomes 1: test_zero fails
+branch green main 's/a - b/a + b/'                  # a base whose tests already pass
+branch tweak green 's/a + b/b + a/'
+# base head verdict exit text-the-verdict-must-show [install command]
+check() {
+  local code=0
+  : >"$WORK/output.txt"
+  GITHUB_OUTPUT="$WORK/output.txt" CIDRA_INSTALL_COMMAND="${6:-pip install --quiet -r requirements.txt}" \
+    "$(dirname "$PY")/cidra" check-pr --source pr --base "$1" --head "$2" --out "$WORK/verdict-$2-$3.md" >/dev/null || code=$?
+  local got; got=$(cat "$WORK/output.txt")
+  if [ "$got $code" != "verdict=$3 $4" ] || ! grep -qF -- "$5" "$WORK/verdict-$2-$3.md"; then
+    echo "$1..$2: expected verdict=$3 exit $4 showing '$5', got '$got' exit $code:"; cat "$WORK/verdict-$2-$3.md"; exit 1
+  fi
+  echo "$1..$2: $3"
+}
+check main good verified 0 '| `test_calc::test_add` (target) | failed | passed |'
+check main breaks not_verified 1 'test_zero'
+check green tweak not_reproduced 1 'could not reproduce the failure'
+check main good error 1 'Could not set up the sandbox: install failed' 'pip install --quiet cidra-smoke-no-such-package'
 echo "ok: the installed package works"

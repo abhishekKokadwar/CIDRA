@@ -108,3 +108,18 @@ def test_the_action_runs_the_check_without_a_token_and_comments_without_pr_code(
     assert "cidra" not in comment["run"].replace("cidra-verdict", "") and "pip" not in comment["run"]
     assert comment["if"].startswith("always()")  # a refusal fails the check step; it is still posted
     assert steps["Run CIDRA"]["if"] == "inputs.mode != 'check-pr'"  # fix mode is unchanged
+
+
+@pytest.mark.parametrize("outcome", [gate.VERIFIED, gate.NOT_VERIFIED, gate.NOT_REPRODUCED, gate.ERROR])
+def test_each_verdict_reaches_the_step_output_the_exit_code_and_the_explanation(repo, monkeypatch, tmp_path, outcome):
+    # What a user reads: the step output names the verdict, only verified exits 0, and the why is in the text.
+    path, base, head = repo
+    monkeypatch.setattr(gate, "check", lambda *a, **k: gate.Verdict(outcome, "the reason it gives"))
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "output.txt"))
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+    out = tmp_path / "verdict.md"
+    code = cli.check_pr_run(_args(source=str(path), base=base, head=head, out=str(out)))
+    assert ((tmp_path / "output.txt").read_text(), code) == (f"verdict={outcome}\n", 0 if outcome == gate.VERIFIED else 1)
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith(gate._HEADLINES[outcome])
+    assert ("the reason it gives" in text) == (outcome != gate.VERIFIED)  # a verified verdict needs no excuse
