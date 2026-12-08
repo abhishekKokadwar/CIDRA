@@ -102,7 +102,8 @@ def test_a_genuine_fix_is_verified_with_its_evidence(run):
 
 
 def test_loosening_the_assert_is_refused_at_its_line(run):
-    _refused(run("loosens the assert")[0], "'test_calc.py' line 5 ")
+    _refused(run("loosens the assert")[0],
+             "test_add weakened its assertion from `== 4` to `<= 4` ('test_calc.py' line 5). Keep `== 4`")
 
 
 def test_deleting_the_raise_is_refused(run):

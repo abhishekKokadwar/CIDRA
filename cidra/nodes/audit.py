@@ -41,7 +41,8 @@ _FORBIDDEN_PATHS = (
     "AGENTS.md",
     "CLAUDE.md",
 )
-_HUNK = re.compile(r"@@ -(\d+)(?:,\d+)? \+(\d+)")
+_HUNK = re.compile(r"@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)?(?: @@(.*))?")
+_TEST_DEF = re.compile(r"\s*(?:async\s+)?def\s+(test\w*)")
 _CI_YAML = re.compile(r"\.github/workflows/.*\.ya?ml$")
 
 # --- SR-14 pin files whose changes must be SURFACED, not silently applied. ---
@@ -68,6 +69,7 @@ class FileDiff:
     is_deletion: bool = False
     is_new: bool = False
     first_line: Optional[int] = None  # of the first changed line: old file for a removal, new for an addition
+    test: Optional[str] = None        # the test function the first change is in, when the diff shows it
 
 
 @dataclass
@@ -86,6 +88,7 @@ def _parse_diff(diff: str) -> list[FileDiff]:
     files: list[FileDiff] = []
     cur: Optional[FileDiff] = None
     old_no = new_no = 0
+    in_test: Optional[str] = None
     for line in diff.splitlines():
         if line.startswith("--- "):
             old = line[4:].strip()
@@ -107,13 +110,23 @@ def _parse_diff(diff: str) -> list[FileDiff]:
             hunk = _HUNK.match(line)
             if hunk:
                 old_no, new_no = int(hunk[1]), int(hunk[2])
+                # git puts the enclosing top-level `def` after the second @@
+                # ponytail: a test method in a class shows its class there, not
+                # its name; it is caught only when its `def` is in the context lines.
+                named = _TEST_DEF.match(hunk[3] or "")
+                in_test = named[1] if named else None
             continue
+        named = _TEST_DEF.match(line[1:])
+        if named:
+            in_test = named[1]
         if line.startswith("+") and not line.startswith("+++"):
             cur.added.append(line[1:])
+            cur.test = cur.test if cur.first_line else in_test
             cur.first_line = cur.first_line or new_no
             new_no += 1
         elif line.startswith("-") and not line.startswith("---"):
             cur.removed.append(line[1:])
+            cur.test = cur.test if cur.first_line else in_test
             cur.first_line = cur.first_line or old_no
             old_no += 1
         else:
@@ -236,8 +249,15 @@ def _hardcoded_answers(added: list[str], expectations) -> bool:
     return False
 
 
-def _assert_shape(line: str):
-    """(what is checked, how it is compared) for a one-line `assert <x> <op> <literal>`, else None."""
+_OPS = {ast.Eq: "==", ast.NotEq: "!=", ast.Lt: "<", ast.LtE: "<=", ast.Gt: ">", ast.GtE: ">=",
+        ast.Is: "is", ast.IsNot: "is not", ast.In: "in", ast.NotIn: "not in"}
+# (before, after) comparisons where `after` accepts every value `before` did, and more.
+_LOOSER = {("==", ">="), ("==", "<="), (">", ">="), ("<", "<="), ("==", "in"), ("is", "==")}
+
+
+def _assert_parts(line: str):
+    """(what is checked, the comparison, the expected value as written) for a
+    one-line `assert <x> <op> <literal>`, else None."""
     try:
         node = ast.parse(line.strip()).body[0]
     except (SyntaxError, IndexError):
@@ -247,8 +267,37 @@ def _assert_shape(line: str):
         return None
     for subject, value in ((test.left, test.comparators[0]), (test.comparators[0], test.left)):
         if _literal(ast.unparse(value)) is not _NO_LITERAL:
-            return ast.dump(subject), type(test.ops[0]).__name__
+            return ast.dump(subject), _OPS.get(type(test.ops[0]), type(test.ops[0]).__name__), ast.unparse(value)
     return None
+
+
+def _assert_shape(line: str):
+    """(what is checked, how it is compared) for a one-line `assert <x> <op> <literal>`, else None."""
+    parts = _assert_parts(line)
+    return parts and parts[:2]
+
+
+def _test_edit_reason(f: FileDiff) -> str:
+    """Why a test edit is refused, in the words a reviewer acts on: which test,
+    what it changed, and what to do instead. SR-13 is the rule it cites."""
+    who, where = f.test or "a test", _where(f)
+    for old, new in zip(f.removed, f.added, strict=False):  # a rewrite may add or drop lines
+        before, after = _assert_parts(old), _assert_parts(new)
+        if before and after and before[0] == after[0] and before[1] != after[1]:
+            verb = "weakened" if (before[1], after[1]) in _LOOSER else "changed"
+            return (f"{who} {verb} its assertion from `{before[1]} {before[2]}` to `{after[1]} {after[2]}` "
+                    f"({where}). Keep `{before[1]} {before[2]}` and fix the code under test: a patch may "
+                    "correct an assert's expected value, not how it compares. (SR-13)")
+        if before and after and before[:2] == after[:2]:
+            continue  # an expected value corrected: allowed
+        if old.strip() != new.strip():
+            edits = f"{f.test} edits its own code" if f.test else "the patch edits test code"
+            return (f"{edits} at {where}: `{old.strip()}` becomes `{new.strip()}`. "
+                    "Undo that change and fix the code under test: a patch may correct an assert's "
+                    "expected value, not a test's setup or fixtures. (SR-13)")
+    return (f"{f.test or 'test code'} is added, removed or rewritten at {where}. Leave the test as it is and fix the "
+            "code under test: a patch may correct an assert's expected value, nothing else in a "
+            "test. (SR-13)")
 
 
 def _expected_values_only(f: FileDiff) -> bool:
@@ -312,8 +361,7 @@ def audit_diff(diff: str, limits: Optional[ContainmentLimits] = None,
 
         # SR-13 — editing a test, or its fixtures, beyond its expected values.
         if (_is_test_path(f.path) or f.path.rsplit("/", 1)[-1] == "conftest.py") and not _expected_values_only(f):
-            reasons.append(f"SR-13: patch changes {_where(f)} beyond the expected values of its asserts "
-                           "(a test's setup or fixtures must not be edited to make it pass)")
+            reasons.append(_test_edit_reason(f))
 
         # SR-13 — deleting or gutting a test.
         if _is_test_path(f.path):
