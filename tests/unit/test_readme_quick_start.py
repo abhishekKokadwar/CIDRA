@@ -83,3 +83,13 @@ def test_every_action_input_reaches_cidra():
     action = _action()
     runs = yaml.safe_dump(action["runs"])
     assert [name for name in action["inputs"] if not re.search(rf"inputs\.{name}\b", runs)] == []
+
+
+def test_the_action_and_the_cli_install_pin_the_same_commit():
+    # Until a release has check-pr, both pin one commit: `pip install cidra` gets a release
+    # without it, and @main would move under a reader between the workflow and the install.
+    ref = _cidra_step(_workflow("## Quick start")["jobs"]["check"])["uses"].split("@", 1)[1]
+    assert re.fullmatch(r"[0-9a-f]{40}", ref), ref
+    text = _section("## Quick start")
+    assert f'pip install "cidra @ git+https://github.com/abhishekKokadwar/CIDRA@{ref}"' in text
+    assert "@main" not in text and not re.search(r"(?m)^pip install cidra\s*$", text)
