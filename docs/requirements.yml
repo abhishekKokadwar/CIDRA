@@ -71,7 +71,7 @@
 
 - id: M4-INSTALL
   title: Install a repository nobody configured
-  accept: With no install command set, CIDRA installs requirements.txt (with dev/test companions), else the package from pyproject.toml or setup.py with its test extra, else nothing; an explicit command always wins, and an install that adds no packages still succeeds.
+  accept: "With no install command set, CIDRA installs requirements.txt (with dev/test companions), else the package from pyproject.toml or setup.py with its test extra, else nothing; an explicit command always wins, and an install that adds no packages still succeeds. When the install puts the project itself in the sandbox, its packages point back at the checkout, so the tests import the checkout's code: for a flat and a src/ layout that need a dependency, in check-pr and repair mode, reproduction runs the base code and fails the target, and verification runs the patched code and passes it."
 
 - id: M4-PUBLISH
   title: Report where people will see it, and say why when GitHub refuses

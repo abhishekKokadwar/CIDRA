@@ -337,7 +337,7 @@ To protect production branches from compromised dependencies or malicious PRs:
 
 Unless told otherwise, the sandbox installs `requirements.txt` (plus `requirements-dev.txt`, `requirements-test.txt`, `dev-requirements.txt` or `test-requirements.txt` beside it); without one, the package itself from `pyproject.toml` or `setup.py`, with its `test`, `tests`, `testing` or `dev` extra if it declares one; otherwise nothing. It runs `pytest -q`. If your repository does it differently, set them. With the composite action they are the `install_command` and `test_command` inputs; with `cidra action` they are `CIDRA_INSTALL_COMMAND` and `CIDRA_TEST_COMMAND`.
 
-- **Install** runs with network, in a throwaway container, and must be a single `pip install` of the dependencies: CIDRA appends `--target` to it. The project itself is not installed; tests import it from the source tree. Examples: `pip install --quiet -r requirements-dev.txt`, `pip install --quiet pytest httpx`.
+- **Install** runs with network, in a throwaway container, and must be a single `pip install` of the dependencies: CIDRA appends `--target` to it. Tests import the project from the source tree: when the install puts the project itself in the sandbox (as the default does for `pyproject.toml`), CIDRA points that copy back at the source, so a patch is what runs. Examples: `pip install --quiet -r requirements-dev.txt`, `pip install --quiet pytest httpx`.
 - **Test** runs with no network. Put `2>&1` at the end so the log CIDRA reads includes errors. For a `src/` layout: `PYTHONPATH=src pytest -q 2>&1`.
 
 ### Repository setup for pull requests

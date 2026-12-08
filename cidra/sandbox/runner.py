@@ -28,9 +28,11 @@ from docker.models.containers import Container
 from docker.models.networks import Network
 
 from cidra import config
-from cidra.sandbox import keyproxy, limits
+from cidra.sandbox import keyproxy, limits, link_source
 from cidra.state import SandboxResult, Step
 
+# Run by Session.install in the install container; stdlib only (see link_source.py).
+_LINK_SOURCE = Path(link_source.__file__).read_text(encoding="utf-8")
 
 def _timeout(step: str) -> int:
     """Seconds a step may run. Test and verify runs take the configured timeout,
@@ -347,6 +349,25 @@ class Session:
                     duration_s=time.monotonic() - started,
                     timed_out=code is None,
                 )
+            # The project's own installed copy is the failing commit's code: link it back
+            # to the checkout, so the tests import /work and a patch is what runs.
+            link_code, linked, link_err = _exec_with_timeout(
+                installer,
+                ["python", "-c", _LINK_SOURCE, limits.SITE, limits.WORKDIR],
+                60,
+                limits.WORKDIR,
+            )
+            if link_code != 0:
+                return SandboxResult(
+                    step="install",
+                    exit_code=link_code if link_code is not None else 124,
+                    stdout_tail=_tail(out),
+                    stderr_tail="could not point the installed project at the checkout: " + _tail(link_err),
+                    duration_s=time.monotonic() - started,
+                    timed_out=link_code is None,
+                )
+            if linked.strip():
+                out += b"\nlinked to the checkout: " + linked.strip()
             try:
                 blob = b"".join(installer.get_archive(limits.SITE)[0])
             except NotFound:
