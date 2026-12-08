@@ -60,7 +60,7 @@ jobs:
         with:
           fetch-depth: 0         # the base commit is needed too
           persist-credentials: false
-      - uses: abhishekKokadwar/CIDRA@main   # check-pr mode is not in a release yet
+      - uses: abhishekKokadwar/CIDRA@ec898fcaa6dafe20df3956bd7da674310ff04f97   # pinned: check-pr is not in a release yet
         with:
           mode: check-pr
 ```
@@ -85,10 +85,10 @@ Each verdict has an **Evidence** block: the commit, the sandbox image, the insta
 
 ### 3. Rerun or investigate a verdict locally
 
-You need Docker. Install CIDRA and build its sandbox image once:
+You need Docker. Install the same commit of CIDRA the workflow above pins, and build its sandbox image once. `check-pr` is not in a PyPI release yet: `pip install cidra` gets 0.3.1, which does not have it.
 
 ```bash
-pip install cidra
+pip install "cidra @ git+https://github.com/abhishekKokadwar/CIDRA@ec898fcaa6dafe20df3956bd7da674310ff04f97"
 docker build -t cidra-sandbox:base "$(python -c 'import cidra, os; print(os.path.join(os.path.dirname(cidra.__file__), "sandbox"))')"
 ```
 
