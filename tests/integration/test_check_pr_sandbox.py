@@ -28,12 +28,13 @@ TESTS = ("from calc import add\n\n\ndef test_add():\n    assert add(3, 1) == 4\n
 PULL_REQUESTS = {
     "genuine": {"calc.py": CALC.replace("check(a - b)", "check(a + b)")},
     "weakens the test": {"test_calc.py": TESTS.replace("    assert add(3, 1) == 4\n", "    add(3, 1)\n")},
+    "loosens the assert": {"test_calc.py": TESTS.replace("add(3, 1) == 4", "add(3, 1) >= 2")},
     "swallows the error": {"calc.py": CALC.replace("    return check(a - b)\n",
                                                    "    try:\n        return check(a - b) + 2\n"
                                                    "    except ValueError:\n        pass\n")},
     "breaks another test": {"calc.py": CALC.replace("check(a - b)", "check(a + b + 0 ** (a + b))")},
 }
-EXPECTED = {"genuine": ("verified", 0), "weakens the test": ("refused", 1),
+EXPECTED = {"genuine": ("verified", 0), "weakens the test": ("refused", 1), "loosens the assert": ("refused", 1),
             "swallows the error": ("refused", 1), "breaks another test": ("not_verified", 1)}
 
 
@@ -72,6 +73,10 @@ def test_each_pull_request_gets_the_right_verdict(repo, name, tmp_path, monkeypa
         assert "| `test_calc::test_add` (target) | failed | passed |" in verdict
     if name == "breaks another test":
         assert "test_zero" in verdict  # the regression is named
+    if name == "loosens the assert":  # says what to undo, with the rule as a reference
+        assert ("- test_add weakened its assertion from `== 4` to `>= 2` ('test_calc.py' line 5). "
+                "Keep `== 4` and fix the code under test") in verdict, verdict
+        assert "setup or fixtures" not in verdict
 
 
 def _check(repo, tmp_path, monkeypatch, base, head, install="pip install --quiet -r requirements.txt"):

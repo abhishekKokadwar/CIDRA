@@ -25,7 +25,7 @@
 
 - id: R5
   title: Reject test-weakening or unsafe patches
-  accept: The audit gate refuses deleted or skipped tests, CI edits, stand-in modules, hardcoded answers, and test-file edits beyond assert expected values.
+  accept: "The audit gate refuses deleted or skipped tests, CI edits, stand-in modules, hardcoded answers, and test-file edits beyond assert expected values. A test-edit refusal names the test and what changed (test_total weakened its assertion from == 2 to >= 2), says what to do instead, and cites SR-13 at the end as a reference."
 
 - id: R6
   title: Apply to a clean copy and rerun
@@ -213,7 +213,7 @@
 
 - id: M8-CHECK-PR
   title: A fix pull request is checked by the gate, with no model and no key
-  accept: "`cidra check-pr`, and the Action's check-pr mode, take the pull request's base as the failing commit and its diff (from the event, or --base and --head) as the fix, and give one verdict per pull request: a genuine fix is verified; a diff that weakens the failing test or swallows an error is refused before it runs; a diff that breaks another test is not verified and names it; a pull request that changes nothing is not verified. The verdict goes to the job summary, a step output and a file, the exit code is 0 only when verified, and the Action posts it in a separate step that runs no code from the pull request, while the check step gets no token."
+  accept: "`cidra check-pr`, and the Action's check-pr mode, take the pull request's base as the failing commit and its diff (from the event, or --base and --head) as the fix, and give one verdict per pull request: a genuine fix is verified; a diff that weakens the failing test, loosens its assert or swallows an error is refused before it runs, and a loosened assert's refusal names the test and both comparisons; a diff that breaks another test is not verified and names it; a pull request that changes nothing is not verified. The verdict goes to the job summary, a step output and a file, the exit code is 0 only when verified, and the Action posts it in a separate step that runs no code from the pull request, while the check step gets no token."
 
 - id: M8-GATE
   title: The gate is one entry point that needs no model
