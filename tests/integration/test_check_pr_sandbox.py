@@ -3,6 +3,10 @@ one pull request per kind of fix, each checked by `cidra check-pr` in the sandbo
 No model, no key. Needs Docker and the sandbox image (CI builds both)."""
 
 import argparse
+import json
+import re
+import shlex
+import sys
 import subprocess
 
 import pytest
@@ -96,3 +100,29 @@ def test_a_check_that_cannot_install_says_so_and_claims_nothing(repo, tmp_path, 
                                    install="pip install --quiet cidra-test-no-such-package")
     assert (output, code) == ("verdict=error\n", 1), verdict
     assert "Could not set up the sandbox: install failed" in verdict and "Verified by CIDRA" not in verdict
+
+
+@pytest.mark.req("M4-QUICKSTART")
+def test_the_command_in_a_verdict_reproduces_it(repo, tmp_path, monkeypatch):
+    # The README's promise: a pull request gets a verdict with a command to reproduce it.
+    # Check it as the Action does (from the pull_request event), then run that command as printed.
+    sha = {b: subprocess.run(["git", "rev-parse", b], cwd=repo, capture_output=True, text=True).stdout.strip()
+           for b in ("main", "genuine")}
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"base": {"sha": sha["main"]}, "head": {"sha": sha["genuine"]}}}))
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    output, code, verdict = _check(repo, tmp_path, monkeypatch, None, None)
+    assert (output, code) == ("verdict=verified\n", 0), verdict
+    command = re.search(r"```sh\n(cidra verify .*)\n```", verdict).group(1)
+    assert f"--sha {sha['main']}" in command
+    fix = repo / "fix.diff"  # the command names it, as `gh pr diff <number> > fix.diff` writes it
+    fix.write_text(subprocess.run(["git", "diff", "main", "genuine"], cwd=repo, capture_output=True,
+                                  text=True, check=True).stdout)
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(sys, "argv", shlex.split(command))
+    try:
+        with pytest.raises(SystemExit) as rerun:
+            cli.main()
+    finally:
+        fix.unlink()
+    assert rerun.value.code == 0, command

@@ -6,7 +6,7 @@
 
 **Continuous Integration Debugging and Repair Agent**
 
-*The autonomous, deterministic CI repair agent powered by LangGraph, Spectrum-Based Fault Localization (SBFL), and a hardened, zero-trust Docker execution sandbox.*
+*Checks that a pull request really fixes a failing test: it reproduces the failure, audits the patch and reruns the tests in an isolated Docker sandbox, with no model key. With your own model, it can also write the fix.*
 
 [![PyPI version](https://img.shields.io/badge/pypi-v0.3.2-blue.svg)](https://pypi.org/project/cidra/)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue)](https://www.python.org/)
@@ -38,46 +38,13 @@
 
 ## Quick start
 
-CIDRA runs when your CI fails on a Python repository tested with pytest. It reproduces the failure in a Docker sandbox, posts a diagnosis and, with PR creation on, opens a draft pull request with a fix only after the fix passes the tests in the sandbox.
+A developer opens a pull request that claims to fix a failing test. CIDRA reproduces the failure on the base commit, checks the patch, and reruns the tests in isolation. The pull request gets a verdict with the evidence and a command to reproduce it. No model key is needed.
 
-1. Add your model provider's API key as a repository secret named `CIDRA_API_KEY` (Settings → Secrets and variables → Actions). Any OpenAI-compatible endpoint works; the [measured results](#measured-results) use `claude-haiku-4-5`.
-2. Add `.github/workflows/cidra.yml`:
+It works on Python repositories tested with pytest, with dependencies in `requirements.txt` or `pyproject.toml`.
 
-   ```yaml
-   name: CIDRA
-   on:
-     workflow_run:
-       workflows: ["CI"]          # the name of the workflow that runs your tests
-       types: [completed]
-   jobs:
-     repair:
-       if: github.event.workflow_run.conclusion == 'failure'
-       runs-on: ubuntu-latest
-       permissions:
-         contents: write          # comment on the failing commit, push a fix branch
-         pull-requests: write     # comment on or open a pull request
-         actions: read            # read the failed run's log
-       steps:
-         - uses: actions/checkout@v4
-           with:
-             ref: ${{ github.event.workflow_run.head_sha }}
-             persist-credentials: false
-         - uses: abhishekKokadwar/CIDRA@v1
-           with:
-             api_key: ${{ secrets.CIDRA_API_KEY }}
-             base_url: https://api.anthropic.com/v1/
-             model_analyze: claude-haiku-4-5
-             model_fix: claude-haiku-4-5
-             enable_pr_creation: 'true'   # leave out for a diagnosis only
-   ```
+### 1. Add the check to your pull requests
 
-3. Commit it to the default branch (GitHub only runs `workflow_run` workflows from there), then push a commit that fails CI.
-
-The report appears on the pull request, or on the failing commit when there is none, and in the run's job summary. For the draft PR, also turn on Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests". If your tests need more than the default install and `pytest -q`, set `install_command` and `test_command` ([details](#install-and-test-commands)).
-
-### Check a fix pull request (no model, no key)
-
-When a coding agent or a person opens a pull request that claims to fix failing tests, CIDRA can check it without trusting it. It reproduces the failure on the pull request's base commit, refuses a diff that weakens a test or silences an error, applies the diff to a clean copy, and requires every test that failed on the base to pass with nothing else breaking. The verdict is posted as a comment (updated on each push) and in the job summary, with the evidence and a command to rerun the check; the job fails unless the fix is verified.
+Add `.github/workflows/cidra-check.yml`:
 
 ```yaml
 name: CIDRA check
@@ -98,7 +65,49 @@ jobs:
           mode: check-pr
 ```
 
-The pull request's code runs only in CIDRA's sandbox, with no network and no secrets; the step that runs the check gets no token at all. A pull request from a fork gets a read-only token, so its verdict appears only in the job summary. Locally, `cidra check-pr --base <failing commit> --head <fix branch>` does the same.
+Open a pull request whose base has a failing test. The verdict is posted as a comment on the pull request, updated on each push, and in the job summary. The job fails unless the fix is verified, so you can make it a required check.
+
+If your tests need more than the default install and `pytest -q`, set `install_command` and `test_command` ([details](#install-and-test-commands)). For a `src/` layout, for example: `test_command: "PYTHONPATH=src pytest -q 2>&1"`.
+
+### 2. Read the verdict
+
+| Verdict | What it means |
+|---|---|
+| ✅ **Verified by CIDRA** | The failure was reproduced on the base commit, the diff passed the audit, the tests that failed now pass, and no test that passed now fails. |
+| ⛔ **Refused by CIDRA's audit gate** | The diff weakens a failing test or silences an error, so it was not run. The comment lists why. |
+| ❌ **Not verified by CIDRA** | The diff ran, but a failing test still fails, another test broke (it is named), the diff does not apply, or the pull request changes nothing. |
+| ⚠️ **Not checked**: could not reproduce the failure | The base commit's tests pass in the sandbox, so there is nothing to verify against. |
+| ⚠️ **Not checked**: could not run the check | The sandbox could not be set up, for example because the install failed. The comment shows the error. |
+
+**What "verified" means, and what it does not.** Verified means the failure was reproduced and the patch passed the available tests without introducing new failures. It does not guarantee the fix is correct beyond what your tests check.
+
+Each verdict has an **Evidence** block: the commit, the sandbox image, the install and test commands, and every test before and after the patch.
+
+### 3. Rerun or investigate a verdict locally
+
+You need Docker. Install CIDRA and build its sandbox image once:
+
+```bash
+pip install cidra
+docker build -t cidra-sandbox:base "$(python -c 'import cidra, os; print(os.path.join(os.path.dirname(cidra.__file__), "sandbox"))')"
+```
+
+Then, in your repository, check a branch against the failing commit the same way the Action does:
+
+```bash
+cidra check-pr --base main --head my-fix-branch
+```
+
+Or rerun one pull request's verdict with the command from its Evidence block:
+
+```bash
+gh pr diff <number> > fix.diff
+cidra verify --sha <failing commit> --patch fix.diff --target tests/test_calc.py::test_add
+```
+
+The pull request's code runs only in CIDRA's sandbox, with no network and no secrets; the step that runs the check gets no token at all. A pull request from a fork gets a read-only token, so its verdict appears only in the job summary.
+
+CIDRA can also write the fix for a failed CI run, with your own model key: see [GitHub Actions Integration](#5-github-actions-integration).
 
 ---
 
@@ -279,74 +288,50 @@ python -m cidra.tui
 
 ## 5. GitHub Actions Integration
 
-CIDRA runs natively inside your GitHub Actions workflows using the `workflow_run` trigger. This eliminates external SaaS dependencies and runs entirely within your runner's security boundaries.
+The action has two modes. `check-pr` checks a fix pull request with no model and no key: that is the [quick start](#quick-start). `fix`, the default, runs when your CI fails: it reproduces the failure, posts a diagnosis and, with PR creation on, opens a draft pull request with a fix only after the fix passes the tests in the sandbox. Fix mode needs your model provider's key.
+
+### Repair a failed run (`.github/workflows/cidra.yml`)
+
+1. Add your model provider's API key as a repository secret named `CIDRA_API_KEY` (Settings → Secrets and variables → Actions). Any OpenAI-compatible endpoint works; the [measured results](#measured-results) use `claude-haiku-4-5`.
+2. Add the workflow:
+
+   ```yaml
+   name: CIDRA
+   on:
+     workflow_run:
+       workflows: ["CI"]          # the name of the workflow that runs your tests
+       types: [completed]
+   jobs:
+     repair:
+       if: github.event.workflow_run.conclusion == 'failure'
+       runs-on: ubuntu-latest
+       permissions:
+         contents: write          # comment on the failing commit, push a fix branch
+         pull-requests: write     # comment on or open a pull request
+         actions: read            # read the failed run's log
+       steps:
+         - uses: actions/checkout@v4
+           with:
+             ref: ${{ github.event.workflow_run.head_sha }}
+             persist-credentials: false
+         - uses: abhishekKokadwar/CIDRA@v1
+           with:
+             api_key: ${{ secrets.CIDRA_API_KEY }}
+             base_url: https://api.anthropic.com/v1/
+             model_analyze: claude-haiku-4-5
+             model_fix: claude-haiku-4-5
+             enable_pr_creation: 'true'   # leave out for a diagnosis only
+   ```
+
+3. Commit it to the default branch (GitHub only runs `workflow_run` workflows from there), then push a commit that fails CI.
+
+The report appears on the pull request, or on the failing commit when there is none, and in the run's job summary. For the draft PR, also turn on Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
 
 ### Dual-Token Security Architecture
 
 To protect production branches from compromised dependencies or malicious PRs:
-- **`CIDRA_GITHUB_TOKEN_RO`**: Read-only PAT used to fetch workflow run logs and commit metadata. Optional: when it is not set, the write token is used for reads too.
-- **`CIDRA_GITHUB_TOKEN`**: Scoped write PAT used strictly to push verified fix branches and open Draft PRs.
-
-### Complete Workflow (`.github/workflows/cidra.yml`)
-
-```yaml
-name: CIDRA Autonomous Repair
-
-on:
-  workflow_run:
-    workflows: ["CI", "Test Suite"]
-    types: [completed]
-
-jobs:
-  repair:
-    name: Diagnose and Repair
-    runs-on: ubuntu-latest
-    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
-    permissions:
-      contents: write
-      pull-requests: write
-      actions: read
-
-    steps:
-      - name: Checkout Codebase
-        uses: actions/checkout@v4
-        with:
-          # The commit whose CI failed, not the default branch's tip
-          ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 0
-          # Do not leave the job's token in the checkout of untrusted code
-          persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install CIDRA
-        run: pip install "cidra>=0.3.0"
-
-      - name: Build Sandbox Image
-        # The Dockerfile ships inside the installed package
-        run: docker build -t cidra-sandbox:base "$(python -c 'import cidra, os; print(os.path.join(os.path.dirname(cidra.__file__), "sandbox"))')"
-
-      - name: Execute Autonomous Repair
-        env:
-          CIDRA_API_KEY: ${{ secrets.CIDRA_API_KEY }}
-          CIDRA_GITHUB_TOKEN: ${{ secrets.CIDRA_GITHUB_TOKEN }}
-          CIDRA_GITHUB_TOKEN_RO: ${{ secrets.CIDRA_GITHUB_TOKEN_RO }}
-          CIDRA_ENABLE_PR_CREATION: "true"
-          # How the sandbox installs and tests this repository (see "Install and test commands")
-          # CIDRA_INSTALL_COMMAND: "pip install --quiet -r requirements-dev.txt"
-          # CIDRA_TEST_COMMAND: "PYTHONPATH=src pytest -q 2>&1"
-        run: cidra action
-
-      - name: Trigger Live Dashboard Rebuild (Vercel)
-        if: always()
-        run: |
-          if [ -n "${{ secrets.VERCEL_DEPLOY_HOOK }}" ]; then
-            curl -s -X POST "${{ secrets.VERCEL_DEPLOY_HOOK }}"
-          fi
-```
+- **`CIDRA_GITHUB_TOKEN_RO`** (`github_token_ro`): read-only token used to fetch workflow run logs and commit metadata. Optional: when it is not set, the write token is used for reads too.
+- **`CIDRA_GITHUB_TOKEN`** (`github_token`): write token used only to comment, push verified fix branches and open draft PRs. Defaults to the job's `GITHUB_TOKEN`.
 
 ### Install and test commands
 
