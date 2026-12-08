@@ -79,7 +79,7 @@
 
 - id: M4-QUICKSTART
   title: The README quick start works as written
-  accept: The quick start's workflow is valid YAML with the permissions CIDRA's writes need, every input it passes to the action exists in action.yml, and every action input is wired to CIDRA, so no setting in the quick start is silently ignored.
+  accept: "The quick start leads with the check on pull requests: its workflow is valid YAML that runs check-pr mode on pull_request with read-only contents and no key, and it mentions no model key, auto-repair or webhook. It shows every verdict the check can give and what verified does and does not mean, and its local commands are ones `cidra` accepts. The command in a real verdict's evidence, run as printed, reproduces the verdict. The repair workflow (section 5) passes only inputs action.yml has, with the permissions CIDRA's writes need, and every action input is wired to CIDRA, so no setting is silently ignored."
 
 - id: UI-OUTCOME
   title: The dashboard labels each run by how it ended
