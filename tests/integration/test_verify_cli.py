@@ -50,6 +50,27 @@ def test_a_real_fix_verifies_and_shows_the_target_going_green(repo, capsys):
     assert "| `test_calc::test_add` (target) | failed | passed |" in out and "Verified." in out
 
 
+def test_verify_reports_a_required_skip(repo):
+    # The baseline test already uses importorskip for an optional backend.
+    # Changing the backend name in application code makes pytest exit 0 with one skip.
+    import sys
+
+    source = repo / "calc.py"
+    source.write_text("backend = 'math'\n" + source.read_text())
+    test = repo / "test_calc.py"
+    test.write_text("import pytest\nimport calc\n" + test.read_text().replace(
+        "def test_add():", "def test_add():\n    pytest.importorskip(calc.backend)"))
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "optional backend"],
+                   cwd=repo, check=True)
+    patch = repo.parent / "backend.diff"
+    patch.write_text("--- a/calc.py\n+++ b/calc.py\n@@ -1 +1 @@\n-backend = 'math'\n+backend = 'absent_cidra_backend'\n")
+    result = subprocess.run([sys.executable, "-m", "cidra.cli", "verify", "--source", str(repo),
+                             "--sha", "HEAD", "--patch", str(patch), "--target", "test_calc.py::test_add"],
+                            capture_output=True, text=True)
+    assert result.returncode == 1, result.stderr
+    assert "required test skipped after the patch: test_calc.py::test_add" in result.stdout
+
+
 def test_the_verdict_and_its_evidence_as_a_pr_comment(repo):
     from cidra import gate
     verdict = gate.check(str(repo), "HEAD", GOOD, ["test_calc.py::test_add"],

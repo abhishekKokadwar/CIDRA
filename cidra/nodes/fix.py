@@ -458,13 +458,17 @@ def judge_verification(state: DebugState, run, report: dict[str, str] | None = N
     # the audit gate refuses deleted tests, and G-22 covers edits to their setup.
     from cidra.nodes.reproduce import _same_test
 
+    targets = state.get("target_tests") or []
+    skipped = [name for name, outcome in (report or {}).items() if outcome == "skipped"]
+    for target in targets:
+        if any(_same_test(target, name) for name in skipped):
+            return False, [], [], f"required test skipped after the patch: {target}"
     if run.passed:
         return True, [], [], None
     after = [] if run.timed_out or run.exit_code != 1 else junit.failures(report, run.stdout_tail + "\n" + run.stderr_tail)
     if not after:
         why = "timed out" if run.timed_out else f"exit {run.exit_code}"
         return False, [], [], f"the test run after the patch did not complete normally ({why})"
-    targets = state.get("target_tests") or []
     before = state.get("repro_failing_tests") or []
     still_red = [t for t in targets if any(_same_test(t, a) for a in after)]
     regressions = [a for a in after if not any(_same_test(a, b) for b in before)]

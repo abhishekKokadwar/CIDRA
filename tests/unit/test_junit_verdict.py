@@ -25,6 +25,13 @@ def test_a_regression_the_log_tail_lost_still_blocks_verification():
     assert not verified and regressions == ["tests.test_other::test_sub"], note
 
 
+def test_required_target_skipped_on_exit_zero():
+    verified, _, _, note = judge_verification(
+        STATE, _run(exit_code=0), {"tests.test_calc::test_add": "skipped"})
+    assert not verified
+    assert note == "required test skipped after the patch: tests/test_calc.py::test_add"
+
+
 def test_the_target_still_failing_in_the_report_is_not_verified():
     report = {"tests.test_calc::test_add": "failed"}
     verified, still, _, note = judge_verification(STATE, _run(log="1 failed"), report)
