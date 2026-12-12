@@ -63,7 +63,8 @@ def test_verify_reports_a_required_skip(repo):
     subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "optional backend"],
                    cwd=repo, check=True)
     patch = repo.parent / "backend.diff"
-    patch.write_text("--- a/calc.py\n+++ b/calc.py\n@@ -1 +1 @@\n-backend = 'math'\n+backend = 'absent_cidra_backend'\n")
+    patch.write_text("--- a/calc.py\n+++ b/calc.py\n@@ -1,3 +1,3 @@\n"
+                     "-backend = 'math'\n+backend = 'absent_cidra_backend'\n def add(a, b):\n     return a - b\n")
     result = subprocess.run([sys.executable, "-m", "cidra.cli", "verify", "--source", str(repo),
                              "--sha", "HEAD", "--patch", str(patch), "--target", "test_calc.py::test_add"],
                             capture_output=True, text=True)
