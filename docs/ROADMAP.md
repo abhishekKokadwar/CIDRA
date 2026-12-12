@@ -18,7 +18,7 @@ live webhook operation remain unverified.
 
 ## NOW · P0 · Require proof that each target passed
 
-**Active.** At `877ca53`, `judge_verification` in `cidra/nodes/fix.py` accepts exit 0
+**Implemented and tested locally.** At `877ca53`, `judge_verification` in `cidra/nodes/fix.py` accepts exit 0
 immediately. The audit reproduced a false verification with a previously failing target
 reported as skipped. PR #112 rejects a skipped target. A local follow-up based on
 `23f2876` requires a passing JUnit result for every known target and distinguishes an
@@ -28,9 +28,12 @@ absent test from a missing or unreadable report.
 failed and the all-targets-passed control passed. In `tests/integration/test_verify_cli.py`,
 the old CLI printed “Verified” for a target shown as failed before and omitted after.
 The follow-up returns exit 1 and names the absent target. All six public verifier tests
-passed locally, including the explicit skip reason and the genuine repair. The negative
-CLI cases exercise `cidra verify`. Direct coverage of those cases through `check-pr`
-remains open.
+passed locally, including the explicit skip reason and the genuine repair. The follow-up
+to `f54b294` reuses those fixtures through public `cidra check-pr`. Both absent and skipped
+targets yielded exit 1, `verdict=not_verified`, and the specific JUnit reason naming
+`test_calc.py::test_add`. The genuine fix yielded exit 0, `verdict=verified`, and a
+failed → passed target row. All nine tests in `tests/integration/test_verify_cli.py`
+passed with Docker and no model. Unit coverage exercises missing and unreadable reports.
 
 **Acceptance check.** First show a regression test failing on `877ca53` for that skipped
 target. Then run the same cases through both `cidra check-pr` and `cidra verify`. Even
