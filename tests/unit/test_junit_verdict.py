@@ -32,6 +32,25 @@ def test_required_target_skipped_on_exit_zero():
     assert note == "required test skipped after the patch: tests/test_calc.py::test_add"
 
 
+@pytest.mark.parametrize("raw, expected", [
+    (None, "missing post-patch JUnit report"),
+    (b"<testsuite", "unreadable post-patch JUnit report"),
+    (b'<testsuite><testcase classname="tests.test_calc" name="test_add"/></testsuite>',
+     "required test absent from post-patch JUnit report: tests/test_calc.py::test_sub"),
+    (b'<testsuite><testcase classname="tests.test_calc" name="test_add"/>'
+     b'<testcase classname="tests.test_calc" name="test_sub"/></testsuite>', None),
+])
+def test_every_required_target_needs_passing_evidence(monkeypatch, raw, expected):
+    from cidra.nodes import fix
+
+    session = SimpleNamespace(read_file=lambda path: raw, run=lambda *args: _run(exit_code=0))
+    monkeypatch.setattr(fix, "session_for", lambda run_id: session)
+    result = fix.verify_fix({"run_id": "r", "patch_applied": True,
+                             "target_tests": ["tests/test_calc.py::test_add", "tests/test_calc.py::test_sub"]})
+    assert result["verify_note"] == expected
+    assert result["verified"] is (expected is None)
+
+
 def test_the_target_still_failing_in_the_report_is_not_verified():
     report = {"tests.test_calc::test_add": "failed"}
     verified, still, _, note = judge_verification(STATE, _run(log="1 failed"), report)
@@ -42,6 +61,14 @@ def test_without_a_report_the_log_decides():
     log = "FAILED tests/test_calc.py::test_add - assert -1 == 3\n1 failed"
     verified, _, _, note = judge_verification(STATE, _run(log=log), None)
     assert not verified and "still failing" in note
+
+
+def test_a_different_modules_pass_cannot_replace_the_baseline_result():
+    state = {**STATE, "repro_junit": {"tests.test_calc::test_add": "failed"}}
+    report = {"other.tests.test_calc::test_add": "passed"}
+    verified, _, _, note = judge_verification(state, _run(exit_code=0), report)
+    assert not verified
+    assert note == "required test absent from post-patch JUnit report: tests/test_calc.py::test_add"
 
 
 def test_log_and_report_ids_name_the_same_test():

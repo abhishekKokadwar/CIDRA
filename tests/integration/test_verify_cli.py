@@ -50,6 +50,26 @@ def test_a_real_fix_verifies_and_shows_the_target_going_green(repo, capsys):
     assert "| `test_calc::test_add` (target) | failed | passed |" in out and "Verified." in out
 
 
+def test_verify_requires_a_result_for_the_previously_failing_target(repo):
+    import sys
+
+    # The suite collects the feature test only in installations that provide add.
+    tests = repo / "test_calc.py"
+    tests.write_text("import calc\n\nif hasattr(calc, 'add'):\n"
+                     "    def test_add():\n        assert calc.add(1, 2) == 3\n\n"
+                     "def test_import():\n    assert calc.__name__ == 'calc'\n")
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "feature suite"],
+                   cwd=repo, check=True)
+    patch = repo.parent / "rename.diff"
+    patch.write_text("--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n"
+                     "-def add(a, b):\n+def subtract(a, b):\n     return a - b\n")
+    run = subprocess.run([sys.executable, "-m", "cidra.cli", "verify", "--source", str(repo),
+                          "--sha", "HEAD", "--patch", str(patch), "--target", "test_calc.py::test_add"],
+                         text=True, capture_output=True)
+    assert run.returncode == 1, run.stderr
+    assert "required test absent from post-patch JUnit report: test_calc.py::test_add" in run.stdout
+
+
 def test_verify_reports_a_required_skip(repo):
     # The baseline test already uses importorskip for an optional backend.
     # Changing the backend name in application code makes pytest exit 0 with one skip.

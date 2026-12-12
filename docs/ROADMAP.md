@@ -20,9 +20,17 @@ live webhook operation remain unverified.
 
 **Active.** At `877ca53`, `judge_verification` in `cidra/nodes/fix.py` accepts exit 0
 immediately. The audit reproduced a false verification with a previously failing target
-reported as skipped. The shared verdict now rejects a required target reported as
-skipped and names it in the reason. Missing targets and unreadable or absent results
-remain open in this milestone.
+reported as skipped. PR #112 rejects a skipped target. A local follow-up based on
+`23f2876` requires a passing JUnit result for every known target and distinguishes an
+absent test from a missing or unreadable report.
+
+**Evidence.** On #112 the three negative unit cases in `tests/unit/test_junit_verdict.py`
+failed and the all-targets-passed control passed. In `tests/integration/test_verify_cli.py`,
+the old CLI printed “Verified” for a target shown as failed before and omitted after.
+The follow-up returns exit 1 and names the absent target. All six public verifier tests
+passed locally, including the explicit skip reason and the genuine repair. The negative
+CLI cases exercise `cidra verify`. Direct coverage of those cases through `check-pr`
+remains open.
 
 **Acceptance check.** First show a regression test failing on `877ca53` for that skipped
 target. Then run the same cases through both `cidra check-pr` and `cidra verify`. Even

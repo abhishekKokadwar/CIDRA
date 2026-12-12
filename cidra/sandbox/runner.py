@@ -412,18 +412,18 @@ class Session:
         )
 
     def read_file(self, path: str, max_bytes: int = 5_000_000) -> Optional[bytes]:
-        """A file from the container, whole, or None if absent or over `max_bytes`.
+        """A file from the container, None if absent, or empty bytes if unusable.
         Copied out as an archive, so the output-tail limit of run() does not apply."""
         try:
             stream, stat = self._box.get_archive(path)
         except NotFound:
             return None
         if stat.get("size", 0) > max_bytes:
-            return None
+            return b""
         with tarfile.open(fileobj=io.BytesIO(b"".join(stream))) as tar:
             member = tar.next()
             data = tar.extractfile(member) if member is not None and member.isfile() else None
-            return data.read() if data is not None else None
+            return data.read() if data is not None else b""
 
     def apply_patch(self, patch: str) -> SandboxResult:
         """Apply an LLM diff as data. Never evaluated as a command.
