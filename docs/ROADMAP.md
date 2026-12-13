@@ -35,6 +35,18 @@ targets yielded exit 1, `verdict=not_verified`, and the specific JUnit reason na
 failed → passed target row. All nine tests in `tests/integration/test_verify_cli.py`
 passed with Docker and no model. Unit coverage exercises missing and unreadable reports.
 
+**Full local run on `dd79983` (clean worktree).** Unit and server suites had 515 passes
+and 6 Windows skips. Docker integration had 67 passes, 1 skip (missing practice repo)
+and 1 failure in `tests/integration/test_junit_results.py:97`. The oversized-file
+check expects `None`, while `Session.read_file` returns empty bytes for oversized
+files. Both behaviors were present at `f54b294`. That run was red.
+
+**Oversized reports.** The reader again returns `None` when the whole file is
+unavailable and reserves empty bytes for a readable empty file. The focused unit
+test failed on `dd79983`. After the fix, all six session and JUnit integration
+checks passed. Pytest exited 0 with a report above 5,000,000 bytes, and verification
+declined with `missing post-patch JUnit report`. The ordinary repair still verified.
+
 **Acceptance check.** First show a regression test failing on `877ca53` for that skipped
 target. Then run the same cases through both `cidra check-pr` and `cidra verify`. Even
 with exit 0 from the test command, neither may verify if any target is skipped or absent,
