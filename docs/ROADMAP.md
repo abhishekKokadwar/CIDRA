@@ -75,6 +75,17 @@ Mixed source and test edits retain their existing policy. Both Docker CLI cases 
 verified with `test_add` failed → passed. Practice case F-02 now expects diagnosis only.
 The installed Action smoke check uses F-02b for its implementation fix.
 
+**Validation on `a0516d8`.** Unit and server suites passed 517 tests with six
+Windows skips (Bash and symlinks). The full Docker command passed 70 tests and
+skipped `test_pipeline.py` because the default practice path was missing. Both
+commands exited 0. The stubbed evaluation declined F-02 at audit and verified F-02b,
+which passed held-out tests. A temporary cache write failed during that evaluation.
+
+**Separate practice run.** With `CIDRA_PRACTICE_REPO` pointing to an isolated
+clone, `test_pipeline.py` had two passes and four failures on both `391408c` and
+`a0516d8` (missing dependency, flaky test, unknown category and unappliable patch).
+Its helper omits `source_dir`, so checkout uses the placeholder repository `x/y`.
+
 ### 2. P1 · Match the original failure
 
 **Queued.** `_targets` in `cidra/nodes/reproduce.py` accepts a partial match and falls
