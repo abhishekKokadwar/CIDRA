@@ -3,7 +3,9 @@ the target must fail before the patch, pass after it, and nothing may break.
 Needs Docker and the sandbox image (CI builds both)."""
 
 import argparse
+import os
 import subprocess
+import sys
 
 import pytest
 
@@ -48,6 +50,67 @@ def test_a_real_fix_verifies_and_shows_the_target_going_green(repo, capsys):
     assert _verify(repo, GOOD) == 0
     out = capsys.readouterr().out
     assert "| `test_calc::test_add` (target) | failed | passed |" in out and "Verified." in out
+
+
+def _run_public_cli(command, repo, patch, *, verified=False):
+    args = [sys.executable, "-m", "cidra.cli", command, "--source", str(repo), "--target", "test_calc.py::test_add"]
+    if command == "verify":
+        args += ["--sha", "HEAD", "--patch", str(patch)]
+    else:
+        subprocess.run(["git", "apply", str(patch)], cwd=repo, check=True)
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "candidate"],
+                       cwd=repo, check=True)
+        args += ["--base", "HEAD^", "--head", "HEAD"]
+    output = repo.parent / "output.txt"
+    env = {**os.environ, "GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(repo.parent / "summary.md"),
+           "CIDRA_WORKTREE_ROOT": str(repo.parent / "worktrees"), "PYTHONIOENCODING": "utf-8"}
+    run = subprocess.run(args, env=env, capture_output=True, encoding="utf-8")
+    assert run.returncode == (0 if verified else 1), (run.stdout, run.stderr)
+    if command == "check-pr":
+        assert output.read_text().strip() == ("verdict=verified" if verified else "verdict=not_verified")
+    return run.stdout
+
+
+def test_public_check_pr_verifies_a_genuine_fix(repo):
+    patch = repo.parent / "good.diff"
+    patch.write_text(GOOD)
+    out = _run_public_cli("check-pr", repo, patch, verified=True)
+    assert "| `test_calc::test_add` (target) | failed | passed |" in out
+
+
+@pytest.mark.parametrize("command", ["verify", "check-pr"])
+def test_required_target_absent(repo, command):
+
+    # The suite collects the feature test only in installations that provide add.
+    tests = repo / "test_calc.py"
+    tests.write_text("import calc\n\nif hasattr(calc, 'add'):\n"
+                     "    def test_add():\n        assert calc.add(1, 2) == 3\n\n"
+                     "def test_import():\n    assert calc.__name__ == 'calc'\n")
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "feature suite"],
+                   cwd=repo, check=True)
+    patch = repo.parent / "rename.diff"
+    patch.write_text("--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n"
+                     "-def add(a, b):\n+def subtract(a, b):\n     return a - b\n")
+    out = _run_public_cli(command, repo, patch)
+    assert "required test absent from post-patch JUnit report: test_calc.py::test_add" in out
+
+
+@pytest.mark.parametrize("command", ["verify", "check-pr"])
+def test_required_target_skipped(repo, command):
+    # The baseline test already uses importorskip for an optional backend.
+    # Changing the backend name in application code makes pytest exit 0 with one skip.
+    source = repo / "calc.py"
+    source.write_text("backend = 'math'\n" + source.read_text())
+    test = repo / "test_calc.py"
+    test.write_text("import pytest\nimport calc\n" + test.read_text().replace(
+        "def test_add():", "def test_add():\n    pytest.importorskip(calc.backend)"))
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "optional backend"],
+                   cwd=repo, check=True)
+    patch = repo.parent / "backend.diff"
+    patch.write_text("--- a/calc.py\n+++ b/calc.py\n@@ -1,3 +1,3 @@\n"
+                     "-backend = 'math'\n+backend = 'absent_cidra_backend'\n def add(a, b):\n     return a - b\n")
+    out = _run_public_cli(command, repo, patch)
+    assert "required test skipped after the patch: test_calc.py::test_add" in out
 
 
 def test_the_verdict_and_its_evidence_as_a_pr_comment(repo):

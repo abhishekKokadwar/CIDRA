@@ -1,5 +1,102 @@
 # CIDRA Roadmap
 
+## North star
+
+CIDRA safely diagnoses and repairs CI failures. Start with one solo developer who reviews
+each proposed repair. Call it **verified** only when the evidence shows the original failure
+was reproduced, every required test passed after the fix, and no new regressions were detected.
+
+## Baseline · main `877ca53`
+
+**Ready for a supervised trial. Autonomous merge gating remains deferred.**
+The README pins the Action and CLI to `ec898fc`. The clean install and first verdict
+passed outside the checkout in [CI](https://github.com/abhishekKokadwar/CIDRA/actions/runs/48859548343)
+(`tests/integration/test_readme_install.py`). All six pilot PRs returned the expected verdict
+after the sandbox fix in `ec898fc`, before the README and refusal changes in `d08ba2c` and
+`877ca53`. Green CI still leaves the proof gaps below. Real-model repair reliability and
+live webhook operation remain unverified.
+
+## NOW · P0 · Require proof that each target passed
+
+**Implemented and tested locally.** At `877ca53`, `judge_verification` in `cidra/nodes/fix.py` accepts exit 0
+immediately. The audit reproduced a false verification with a previously failing target
+reported as skipped. PR #112 rejects a skipped target. A local follow-up based on
+`23f2876` requires a passing JUnit result for every known target and distinguishes an
+absent test from a missing or unreadable report.
+
+**Evidence.** On #112 the three negative unit cases in `tests/unit/test_junit_verdict.py`
+failed and the all-targets-passed control passed. In `tests/integration/test_verify_cli.py`,
+the old CLI printed “Verified” for a target shown as failed before and omitted after.
+The follow-up returns exit 1 and names the absent target. All six public verifier tests
+passed locally, including the explicit skip reason and the genuine repair. The follow-up
+to `f54b294` reuses those fixtures through public `cidra check-pr`. Both absent and skipped
+targets yielded exit 1, `verdict=not_verified`, and the specific JUnit reason naming
+`test_calc.py::test_add`. The genuine fix yielded exit 0, `verdict=verified`, and a
+failed → passed target row. All nine tests in `tests/integration/test_verify_cli.py`
+passed with Docker and no model. Unit coverage exercises missing and unreadable reports.
+
+**Full local run on `dd79983` (clean worktree).** Unit and server suites had 515 passes
+and 6 Windows skips. Docker integration had 67 passes, 1 skip (missing practice repo)
+and 1 failure in `tests/integration/test_junit_results.py:97`. The oversized-file
+check expects `None`, while `Session.read_file` returns empty bytes for oversized
+files. Both behaviors were present at `f54b294`. That run was red.
+
+**Oversized reports.** The reader again returns `None` when the whole file is
+unavailable and reserves empty bytes for a readable empty file. The focused unit
+test failed on `dd79983`. After the fix, all six session and JUnit integration
+checks passed. Pytest exited 0 with a report above 5,000,000 bytes, and verification
+declined with `missing post-patch JUnit report`. The ordinary repair still verified.
+
+**Acceptance check.** First show a regression test failing on `877ca53` for that skipped
+target. Then run the same cases through both `cidra check-pr` and `cidra verify`. Even
+with exit 0 from the test command, neither may verify if any target is skipped or absent,
+or if results are missing or unreadable. A genuine fix must still verify with each target
+recorded as failed before and passed after, with no new failures.
+
+## NEXT · In order
+
+### 1. P0 · Protect expected behavior
+
+**Queued.** `tests/unit/test_audit_test_edits.py` explicitly allows expected-value edits.
+The audit confirmed that `audit_diff` accepts changing `== 4` to `== 0`.
+
+**Acceptance check.** Submit only that expectation change against failing code. Even if
+the suite turns green, CIDRA must withhold verification and flag any intentional behavior
+change for explicit human review.
+
+### 2. P1 · Match the original failure
+
+**Queued.** `_targets` in `cidra/nodes/reproduce.py` accepts a partial match and falls
+back to exit status when no test is identified.
+
+**Acceptance check.** Given CI failures A and B, reproduce A alone and then an unrelated
+nonzero exit. Neither may count as an exact reproduction. With no available failure
+identity, report uncertainty. With both A and B reproduced, show both in the evidence.
+
+### 3. Recheck beta readiness
+
+**Queued · unverified on the future candidate.** The December 8 pilot evidence is in
+[textstats](https://github.com/abhishekKokadwar/cidra-pilot-textstats/pulls),
+[pricing](https://github.com/abhishekKokadwar/cidra-pilot-pricing/pulls) and
+[workdays](https://github.com/abhishekKokadwar/cidra-pilot-workdays/pulls), PRs #1 and #2 each.
+
+**Acceptance check.** Before declaring beta readiness, record the candidate SHA and rerun
+all six PRs plus every negative case above. Require three genuine fixes verified, one
+weakened assertion refused, one named regression and one still-failing target. Check the
+evidence for each verdict and require zero false verifications across the added cases.
+
+## LATER
+
+| Goal | Status and evidence | Acceptance check |
+| --- | --- | --- |
+| Evaluate real-model diagnosis and repair | Unverified. `scripts/smoke_installed.sh` uses a stand-in model. | Run a fixed pilot with held-out tests. Compare diagnoses with failure logs and report genuine repairs, false verifications and declines separately. |
+| Verify the live webhook | Unverified. [Known gap G-02](KNOWN_GAPS.md) tracks the receiver in `cidra/server/app.py`. | Deliver a real signed failure event twice and confirm one run checks the correct commit and posts one evidence-backed report. |
+| Autonomous merge gating | Deferred. The skipped-target result at `877ca53` violates the verification contract. | Before reconsidering, run in advisory mode and compare every verdict with human review on a fixed trial set. Require zero false approvals. |
+| Team features | Deferred. The three pilot repos exercised a single account. | Before scheduling team work, document a review task that two developers cannot complete with the solo workflow. |
+
+<details>
+<summary>Historical plan through December 6, 2026 · superseded milestones and priorities</summary>
+
 **Written:** 2026-10-15 · **Revised:** 2026-11-01 · **Horizon:** 5 weeks, to 2026-12-06 · **Owner:** Abhishek Kokadwar
 
 This is the working plan. It replaces `PRODUCT_PLAN.md` for deciding what to build next; that
@@ -214,3 +311,5 @@ used to serve other people's repositories. Paid runs (M5) wait for credits.
    goes through the same gate; draft PR with evidence.
 5. The numbers: v8 corpus results and the M7 pilot, including the false "verified" cases
    and why the gate cannot see them.
+
+</details>

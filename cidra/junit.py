@@ -22,10 +22,16 @@ def parse(xml: bytes) -> dict[str, str]:
     read with ElementTree (no external entities) and size-capped by the caller.
     A report that does not parse yields no results rather than an exception.
     """
+    return _decode(xml) or {}
+
+
+def _decode(xml: bytes) -> Optional[dict[str, str]]:
     try:
         root = ET.fromstring(xml)
-    except ET.ParseError:
-        return {}
+    except (ET.ParseError, LookupError, ValueError):
+        return None
+    if root.tag not in ("testsuites", "testsuite"):
+        return None
     results = {}
     for case in root.iter("testcase"):
         # A collection error has no class: its name is the module ("tests.test_api").
@@ -41,6 +47,14 @@ def read(session) -> Optional[dict[str, str]]:
     raw = session.read_file(limits.JUNIT)
     # An empty or unreadable report says nothing: None, so the log decides instead.
     return (parse(raw) or None) if raw else None
+
+
+def read_for_verification(session) -> tuple[Optional[dict[str, str]], Optional[str]]:
+    raw = session.read_file(limits.JUNIT)
+    if raw is None:
+        return None, "missing post-patch JUnit report"
+    report = _decode(raw)
+    return report, "unreadable post-patch JUnit report" if report is None else None
 
 
 def junit_id(nodeid: str) -> str:

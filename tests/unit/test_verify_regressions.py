@@ -21,10 +21,15 @@ def _after(*failed, code=None):
 class _Session:
 
 
-    def read_file(self, path, max_bytes=0):  # no JUnit report
-
-
-        return None
+    def read_file(self, path, max_bytes=0):
+        from cidra.nodes.ingest import failing_tests
+        cases = []
+        failures = failing_tests(self.result.stdout_tail)
+        for test in dict.fromkeys([*BEFORE, *failures]):
+            module, name = test.split("::")
+            outcome = "<failure/>" if test in failures else ""
+            cases.append(f'<testcase classname="{module}" name="{name}">{outcome}</testcase>')
+        return ("<testsuite>" + "".join(cases) + "</testsuite>").encode()
 
     def __init__(self, result):
         self.result = result
