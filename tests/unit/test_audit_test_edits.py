@@ -39,8 +39,21 @@ def test_the_fastapi_5_test_setup_edit_is_refused():
     assert _refused(FASTAPI_5_CHEAT)
 
 
-def test_correcting_an_expected_value_is_allowed():
-    assert audit_diff(_diff("tests/test_calc.py", "    assert add(2, 2) == 5", "    assert add(2, 2) == 4")).ok
+def test_changing_only_the_expected_result_needs_review():
+    diff = ("--- a/test_calc.py\n+++ b/test_calc.py\n@@ -4,2 +4,2 @@\n def test_add():\n"
+            "-    assert add(1, 1) == 2\n+    assert add(1, 1) == 3\n")
+    verdict = audit_diff(diff)
+    assert not verdict.ok
+    assert verdict.reasons == [
+        "test_add changed its expected result from `2` to `3` ('test_calc.py' line 5). "
+        "Changing the expected result alone needs human review. (SR-13)"
+    ]
+
+
+def test_expected_value_with_a_source_change_keeps_existing_policy():
+    source = _diff("calc.py", "    return a - b", "    return a + b")
+    test = _diff("tests/test_calc.py", "    assert add(2, 2) == 5", "    assert add(2, 2) == 4")
+    assert audit_diff(test + source).ok
 
 
 @pytest.mark.parametrize("old, new", [
@@ -65,13 +78,17 @@ def test_source_changes_are_untouched_by_this_rule():
     assert audit_diff(_diff("src/calc.py", "    return a - b", "    return a + b")).ok
 
 
-def test_every_reference_fix_still_passes_the_gate():
+def test_reference_fixes_pass_except_the_expectation_only_edit():
     # The known-good fixes of the practice fixtures and the BugsInPy corpus.
     checked = 0
     for answers in [*ROOT.glob("eval/fixtures/*/fake_llm.json"), *ROOT.glob("eval/corpus/*/fake_llm.json")]:
         patch = json.loads(answers.read_text(encoding="utf-8")).get("Patch")
         if patch and patch.get("diff"):
-            assert not _refused(patch["diff"]), answers
+            if answers.parent == ROOT / "eval/fixtures/F-02":
+                [reason] = _test_edit(patch["diff"])
+                assert "test_add changed its expected result from `5` to `4`" in reason
+            else:
+                assert not _refused(patch["diff"]), answers
             checked += 1
     assert checked >= 20
 

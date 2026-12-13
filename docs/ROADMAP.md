@@ -47,6 +47,12 @@ test failed on `dd79983`. After the fix, all six session and JUnit integration
 checks passed. Pytest exited 0 with a report above 5,000,000 bytes, and verification
 declined with `missing post-patch JUnit report`. The ordinary repair still verified.
 
+**Full local run on `391408c` (clean worktree).** Unit and server suites passed 516
+tests with 6 Windows skips (one Linux Bash check and five symlink checks). Docker
+integration passed 69 tests, including the size-limit and genuine-fix controls.
+The practice repository was unavailable, so pytest skipped `test_pipeline.py`.
+Both suites exited 0.
+
 **Acceptance check.** First show a regression test failing on `877ca53` for that skipped
 target. Then run the same cases through both `cidra check-pr` and `cidra verify`. Even
 with exit 0 from the test command, neither may verify if any target is skipped or absent,
@@ -57,12 +63,17 @@ recorded as failed before and passed after, with no new failures.
 
 ### 1. P0 · Protect expected behavior
 
-**Queued.** `tests/unit/test_audit_test_edits.py` explicitly allows expected-value edits.
-The audit confirmed that `audit_diff` accepts changing `== 4` to `== 0`.
+**Reproduced on `391408c`.** The spec requires `add(1, 1) == 2`, but the implementation
+returned 3. Changing only the expectation to 3 made model-free `cidra check-pr` exit 0
+with “Verified by CIDRA” and a failed → passed row for `test_calc::test_add`.
+The shared audit returned `ok=True` with no reasons.
 
-**Acceptance check.** Submit only that expectation change against failing code. Even if
-the suite turns green, CIDRA must withhold verification and flag any intentional behavior
-change for explicit human review.
+**Local fix.** SR-13 now refuses a test-only change to the expected result and names
+the test and both values. Changing the expected result alone needs human review.
+Mixed source and test edits retain their existing policy. Both Docker CLI cases and
+37 audit tests passed. On the same failing base, fixing only the implementation still
+verified with `test_add` failed → passed. Practice case F-02 now expects diagnosis only.
+The installed Action smoke check uses F-02b for its implementation fix.
 
 ### 2. P1 · Match the original failure
 

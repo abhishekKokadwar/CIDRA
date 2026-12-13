@@ -48,16 +48,16 @@ done
 [ "$(curl -fsS http://127.0.0.1:8799/telemetry.json | "$PY" -c 'import json,sys; print(len(json.load(sys.stdin)["runs"]))')" = 0 ]
 
 echo "== 4. cidra action on a failing commit"
-bash "$REPO/scripts/retry.sh" git clone -q --branch fix-02-assertion "$PRACTICE" target
+bash "$REPO/scripts/retry.sh" git clone -q --branch fix-02b-loop-boundary "$PRACTICE" target
 SHA=$(git -C target rev-parse HEAD)
 port_free 8798; port_free 8797
-"$PY" "$REPO/scripts/fake_llm.py" "$REPO/eval/fixtures/F-02/fake_llm.json" --port 8798 &
+"$PY" "$REPO/scripts/fake_llm.py" "$REPO/eval/fixtures/F-02b/fake_llm.json" --port 8798 &
 PIDS+=($!)
-"$PY" "$REPO/scripts/fake_github.py" "$REPO/eval/fixtures/F-02/raw.log" --out comments.json --port 8797 &
+"$PY" "$REPO/scripts/fake_github.py" "$REPO/eval/fixtures/F-02b/raw.log" --out comments.json --port 8797 &
 PIDS+=($!)
 wait_for http://127.0.0.1:8797/repos/o/r/pulls
 cat >event.json <<EOF
-{"workflow_run": {"id": 1, "head_sha": "$SHA", "head_branch": "fix-02-assertion",
+{"workflow_run": {"id": 1, "head_sha": "$SHA", "head_branch": "fix-02b-loop-boundary",
                   "path": ".github/workflows/ci.yml", "conclusion": "failure", "pull_requests": []}}
 EOF
 GITHUB_EVENT_PATH="$WORK/event.json" GITHUB_REPOSITORY=helpmecode69/cidra-practice GITHUB_RUN_ID=1 \
@@ -70,7 +70,7 @@ import json, sys
 posted = json.load(open("comments.json"))
 on_commit = [c for c in posted if c["path"] == f"/repos/helpmecode69/cidra-practice/commits/{sys.argv[1]}/comments"]
 assert len(on_commit) == 1, posted
-assert "verified fix" in on_commit[0]["body"], on_commit[0]["body"][:500]
+assert "verified fix**" in on_commit[0]["body"], on_commit[0]["body"][:500]
 print("report posted on the failing commit: verified fix")
 EOF
 

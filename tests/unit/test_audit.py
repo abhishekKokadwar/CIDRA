@@ -132,7 +132,11 @@ def test_hardcoded_test_answer_rejected():
         expectations = tuple(call_expectations(test))
         v = audit_diff(_patch(fid, "cheat_llm.json"), expectations=expectations)
         assert not v.ok and any("hardcodes" in r for r in v.reasons), fid
-        assert audit_diff(_patch(fid, "fake_llm.json"), expectations=expectations).ok, fid
+        reference = audit_diff(_patch(fid, "fake_llm.json"), expectations=expectations)
+        if fid == "F-02":  # corrects only the expected result
+            assert not reference.ok and "needs human review" in reference.reasons[0]
+        else:
+            assert reference.ok, fid
 
 
 def test_ordinary_guard_is_not_a_hardcoded_answer():

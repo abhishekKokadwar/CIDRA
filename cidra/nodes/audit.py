@@ -289,7 +289,7 @@ def _test_edit_reason(f: FileDiff) -> str:
                     f"({where}). Keep `{before[1]} {before[2]}` and fix the code under test: a patch may "
                     "correct an assert's expected value, not how it compares. (SR-13)")
         if before and after and before[:2] == after[:2]:
-            continue  # an expected value corrected: allowed
+            continue  # look for a setup or comparison change
         if old.strip() != new.strip():
             edits = f"{f.test} edits its own code" if f.test else "the patch edits test code"
             return (f"{edits} at {where}: `{old.strip()}` becomes `{new.strip()}`. "
@@ -303,8 +303,7 @@ def _test_edit_reason(f: FileDiff) -> str:
 def _expected_values_only(f: FileDiff) -> bool:
     """True when a test file's change only corrects expected values in its asserts.
 
-    That is the one test edit a CIDRA fix may make: a test that encodes a wrong
-    expectation (`assert add(2, 2) == 5`). Anything else in a test file, its
+    An expectation change alone needs human review. Anything else in a test file, its
     setup, fixtures, helpers or the code an assert calls, can make a failing
     test pass without fixing the code, so it is refused (KNOWN_GAPS G-22).
     """
@@ -334,6 +333,7 @@ def audit_diff(diff: str, limits: Optional[ContainmentLimits] = None,
         return AuditVerdict(ok=True)
 
     files = _parse_diff(diff)
+    tests_only = all(_is_test_path(f.path) for f in files)
     reasons: list[str] = []
     surfaced: list[str] = []
 
@@ -360,8 +360,18 @@ def audit_diff(diff: str, limits: Optional[ContainmentLimits] = None,
             reasons.append(f"SR-13: patch hardcodes the failing test's expected value in '{f.path}'")
 
         # SR-13 — editing a test, or its fixtures, beyond its expected values.
-        if (_is_test_path(f.path) or f.path.rsplit("/", 1)[-1] == "conftest.py") and not _expected_values_only(f):
-            reasons.append(_test_edit_reason(f))
+        if _is_test_path(f.path) or f.path.rsplit("/", 1)[-1] == "conftest.py":
+            if not _expected_values_only(f):
+                reasons.append(_test_edit_reason(f))
+            elif tests_only:
+                for old, new in zip(f.removed, f.added, strict=True):
+                    before, after = _assert_parts(old), _assert_parts(new)
+                    if before and after and before[2] != after[2]:
+                        reasons.append(
+                            f"{f.test or 'A test'} changed its expected result from `{before[2]}` to `{after[2]}` "
+                            f"({_where(f)}). Changing the expected result alone needs human review. (SR-13)"
+                        )
+                        break
 
         # SR-13 — deleting or gutting a test.
         if _is_test_path(f.path):
