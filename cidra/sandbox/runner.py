@@ -15,6 +15,7 @@ here rather than left to callers:
 
 import io
 import json
+import re
 import tarfile
 import threading
 import time
@@ -146,6 +147,17 @@ def _tail(raw: bytes) -> str:
     if len(text) <= limits.TAIL_BYTES:
         return text
     return "...[truncated]...\n" + text[-limits.TAIL_BYTES :]
+
+
+def _install_tail(raw: bytes) -> str:
+    """Preserve the version diagnostic even when pip prints a long build log after it."""
+    tail = _tail(raw)
+    if len(raw) > limits.TAIL_BYTES:
+        match = re.search(rb"setuptools[-_]scm was unable to detect version", raw, re.I)
+        if match and match.group().decode() not in tail:
+            prefix = match.group().decode() + "\n...[truncated]...\n"
+            return prefix + tail[-(limits.TAIL_BYTES - len(prefix)):]
+    return tail
 
 
 def _exec_with_timeout(container, cmd: list[str], timeout_s: int, workdir: str):
@@ -357,8 +369,8 @@ class Session:
                 return SandboxResult(
                     step="install",
                     exit_code=code if code is not None else 124,
-                    stdout_tail=_tail(out),
-                    stderr_tail=_tail(err),
+                    stdout_tail=_install_tail(out),
+                    stderr_tail=_install_tail(err),
                     duration_s=time.monotonic() - started,
                     timed_out=code is None,
                 )

@@ -40,6 +40,9 @@ def test_missing_git_version_guidance_survives_pip_boilerplate(monkeypatch):
     assert not out["env_ready"]
     assert "SETUPTOOLS_SCM_PRETEND_VERSION" in out["analysis_error"]
     assert "metadata-generation-failed" in out["analysis_error"]
+    body = render_comment({**out, "outcome": "failed", "analysis": ANALYSIS})
+    assert "SETUPTOOLS_SCM_PRETEND_VERSION" in body and "CIDRA_INSTALL_COMMAND" in body
+    assert "metadata-generation-failed" in body
     assert out["install_command"] == "pip install ."
 
 

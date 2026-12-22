@@ -117,10 +117,14 @@ def test_a_base_that_does_not_fail_is_not_reproduced_and_claims_nothing(repo, tm
 
 
 def test_scm_failure_explains_how_to_supply_version_without_git(repo, tmp_path, monkeypatch):
-    install = "python -c 'import sys; sys.exit(\"setuptools-scm was unable to detect version for /work.\")'"
+    install = (
+        "python -c 'import sys; print(\"setuptools-scm was unable to detect version for /work.\"); "
+        "print(\"build output\" * 2000); sys.exit(\"metadata-generation-failed\")'"
+    )
     output, code, verdict = _check(repo, tmp_path, monkeypatch, "main", "genuine", install=install)
     assert (output, code) == ("verdict=error\n", 1), verdict
     assert "SETUPTOOLS_SCM_PRETEND_VERSION" in verdict
+    assert "metadata-generation-failed" in verdict
     assert "CIDRA_INSTALL_COMMAND" in verdict and "install_command" in verdict
 
 
