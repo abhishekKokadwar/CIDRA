@@ -26,6 +26,21 @@ def test_a_failed_install_records_why(monkeypatch):
     out = environment.install_deps({"run_id": "r"})
     assert out["env_ready"] is False
     assert out["analysis_error"].startswith("install failed (exit 1): ERROR: Could not open requirements file")
+    assert "SETUPTOOLS_SCM_PRETEND_VERSION" not in out["analysis_error"]
+
+
+def test_missing_git_version_guidance_survives_pip_boilerplate(monkeypatch):
+    class Session:
+        def install(self, command):
+            return _result("install", 1, err="LookupError: setuptools-scm was unable to detect version for /work.\n"
+                           + "build output\n" * 100 + "metadata-generation-failed")
+
+    monkeypatch.setattr(environment, "session_for", lambda _: Session())
+    out = environment.install_deps({"run_id": "scm", "install_command": "pip install ."})
+    assert not out["env_ready"]
+    assert "SETUPTOOLS_SCM_PRETEND_VERSION" in out["analysis_error"]
+    assert "metadata-generation-failed" in out["analysis_error"]
+    assert out["install_command"] == "pip install ."
 
 
 def test_install_failure_names_the_command_and_the_input():

@@ -255,5 +255,14 @@ def install_deps(state: DebugState) -> dict:
     if not result.passed:
         # The most likely first failure on a new repository: say what went wrong (G-18).
         tail = (result.stderr_tail.strip() or result.stdout_tail.strip())[-600:]
-        out["analysis_error"] = f"install failed (exit {result.exit_code}): {tail}"
+        error = f"install failed (exit {result.exit_code}): {tail}"
+        # Pip's closing boilerplate often pushes the actual build error out of the excerpt.
+        log = (result.stderr_tail + "\n" + result.stdout_tail).lower().replace("setuptools_scm", "setuptools-scm")
+        if "setuptools-scm was unable to detect version" in log:
+            error += (
+                "\n\nThe sandbox checkout excludes .git. If you know the project version, "
+                "prefix the pip command with SETUPTOOLS_SCM_PRETEND_VERSION set to that version "
+                "in the Action's install_command or the CLI's CIDRA_INSTALL_COMMAND."
+            )
+        out["analysis_error"] = error
     return out
