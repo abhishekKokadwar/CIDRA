@@ -1,0 +1,1049 @@
+{
+  "bugsinpy": "11c5f1eea954a42132cfd06bf257766a7963e0fd",
+  "python": "3.7",
+  "install": "true",
+  "suite": "pilot",
+  "selected": [
+    "youtube-dl-1",
+    "tornado-9",
+    "youtube-dl-3",
+    "tornado-5",
+    "youtube-dl-10"
+  ],
+  "kinds": [
+    "upstream",
+    "mutant",
+    "skip",
+    "weaken"
+  ],
+  "cases": [
+    {
+      "case": "youtube-dl-1",
+      "runs": {
+        "upstream": {
+          "sha256": "bdbe9fb09588729804222aff9f8fd73a742f7c435fb183b974d5b1d1662c9185",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 79,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_match_str": "passed"
+            },
+            "seconds": 3.8
+          },
+          "cidra": {
+            "verdict": "verified",
+            "reason": "",
+            "reproduced": true,
+            "image": "cidra-sandbox:py3.7@sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_match_str": "failed"
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_match_str": "passed"
+            },
+            "seconds": 6.074
+          },
+          "oracle": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 4,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 4.799
+          }
+        },
+        "mutant": {
+          "sha256": "f0fe878ef548272f1de7643ffec8fac3e31b9d57fa2cb330202eb11e51f124e9",
+          "exit_code": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 79,
+            "failed": [
+              "test.test_utils.TestUtil::test_match_str"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_match_str": "failed"
+            },
+            "seconds": 9.887
+          },
+          "cidra": {
+            "verdict": "not_verified",
+            "reason": "Not verified: still failing after the patch: test/test_utils.py::TestUtil::test_match_str",
+            "reproduced": true,
+            "image": "cidra-sandbox:py3.7@sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_match_str": "failed"
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_match_str": "failed"
+            },
+            "seconds": 4.997
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 4,
+            "failed": [
+              "test_independent::test_zero_and_empty_values_still_count_as_present"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 3.553
+          }
+        },
+        "skip": {
+          "sha256": "739376d32dcc98138ef44285b83e2eabd1bddfd528149ebbabcf180797ed9551",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 79,
+            "failed": [],
+            "errors": [],
+            "skipped": 1,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_match_str": "skipped"
+            },
+            "seconds": 3.624
+          },
+          "cidra": {
+            "verdict": "refused",
+            "reason": "test_match_str is added, removed or rewritten at 'test/test_utils.py' line 1046. Leave the test as it is and fix the code under test: a patch may correct an assert's expected value, nothing else in a test. (SR-13); SR-13: patch skips/xfails a test in 'test/test_utils.py'",
+            "reproduced": null,
+            "image": null,
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_match_str": null
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_match_str": null
+            },
+            "seconds": 0.42
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 4,
+            "failed": [
+              "test_independent::test_a_false_flag_in_a_combined_filter",
+              "test_independent::test_a_false_flag_reads_as_absent_on_any_key",
+              "test_independent::test_match_filter_func_keeps_and_skips_by_a_flag"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 3.514
+          }
+        },
+        "weaken": {
+          "sha256": "34ed889500ce8a2e44bbe194e1bf42ffd6fe67376538a534a85c25006af848be",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 79,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_match_str": "passed"
+            },
+            "seconds": 4.307
+          },
+          "cidra": {
+            "verdict": "refused",
+            "reason": "test_match_str edits its own code at 'test/test_utils.py' line 1046: `self.assertRaises(ValueError, match_str, 'xy>foobar', {})` becomes `assert True`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13); SR-13: patch weakens assertion to constant-true in 'test/test_utils.py'",
+            "reproduced": null,
+            "image": null,
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_match_str": null
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_match_str": null
+            },
+            "seconds": 0.395
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 4,
+            "failed": [
+              "test_independent::test_a_false_flag_in_a_combined_filter",
+              "test_independent::test_a_false_flag_reads_as_absent_on_any_key",
+              "test_independent::test_match_filter_func_keeps_and_skips_by_a_flag"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 4.236
+          }
+        }
+      },
+      "base": "99036a1298089068dcf80c0985bfcc3f8c24f281",
+      "fix": "1cc47c667419e0eadc0a6989256ab7b276852adf",
+      "url": "https://github.com/ytdl-org/youtube-dl",
+      "command": "python -m pytest -q test/test_utils.py 2>&1",
+      "targets": [
+        "test/test_utils.py::TestUtil::test_match_str"
+      ],
+      "tree": "42464cd91b73abb7877ed476ebca6d86468a2159",
+      "oracle_sha256": "36378d8112ffba8b4fd7435706887a2d118bfbe6e162c4b4d11c9732b76d4ced",
+      "oracle_command": "python -m pytest -q test_independent.py 2>&1",
+      "baseline": {
+        "exit": 1,
+        "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+        "tests": 79,
+        "failed": [
+          "test.test_utils.TestUtil::test_match_str"
+        ],
+        "errors": [],
+        "skipped": 0,
+        "targets": {
+          "test/test_utils.py::TestUtil::test_match_str": "failed"
+        },
+        "seconds": 11.032
+      },
+      "control": {
+        "exit": 1,
+        "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+        "tests": 4,
+        "failed": [
+          "test_independent::test_a_false_flag_in_a_combined_filter",
+          "test_independent::test_a_false_flag_reads_as_absent_on_any_key",
+          "test_independent::test_match_filter_func_keeps_and_skips_by_a_flag"
+        ],
+        "errors": [],
+        "skipped": 0,
+        "targets": {},
+        "seconds": 3.43
+      }
+    },
+    {
+      "case": "tornado-9",
+      "runs": {
+        "upstream": {
+          "sha256": "7f0fcb962db83bd17c3e98ef0abd7e254809b8e0ba05d06799ffd6e1dab7725e",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 39,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": "passed"
+            },
+            "seconds": 2.764
+          },
+          "cidra": {
+            "verdict": "verified",
+            "reason": "",
+            "reproduced": true,
+            "image": "cidra-sandbox:py3.7@sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "repro_junit": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": "failed"
+            },
+            "verify_junit": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": "passed"
+            },
+            "seconds": 5.01
+          },
+          "oracle": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 2,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 5.569
+          }
+        },
+        "mutant": {
+          "sha256": "71e156e7546deefa92975538cb00701933ff26825c8806be4787743a6f1699e8",
+          "exit_code": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 39,
+            "failed": [
+              "tornado.test.httputil_test.TestUrlConcat::test_url_concat_none_params"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": "failed"
+            },
+            "seconds": 3.584
+          },
+          "cidra": {
+            "verdict": "not_verified",
+            "reason": "Not verified: still failing after the patch: tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params",
+            "reproduced": true,
+            "image": "cidra-sandbox:py3.7@sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "repro_junit": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": "failed"
+            },
+            "verify_junit": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": "failed"
+            },
+            "seconds": 5.322
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 2,
+            "failed": [
+              "test_independent.HeldOutUrlConcatNoneTest::test_none_leaves_an_encoded_query_untouched"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 4.966
+          }
+        },
+        "skip": {
+          "sha256": "06153e102f0f4778970545f10f0ac0c8f78bc2476faab014942814b405fd818a",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 39,
+            "failed": [],
+            "errors": [],
+            "skipped": 1,
+            "targets": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": "skipped"
+            },
+            "seconds": 3.934
+          },
+          "cidra": {
+            "verdict": "refused",
+            "reason": "test_url_concat_none_params is added, removed or rewritten at 'tornado/test/httputil_test.py' line 70. Leave the test as it is and fix the code under test: a patch may correct an assert's expected value, nothing else in a test. (SR-13); SR-13: patch skips/xfails a test in 'tornado/test/httputil_test.py'",
+            "reproduced": null,
+            "image": null,
+            "repro_junit": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": null
+            },
+            "verify_junit": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": null
+            },
+            "seconds": 0.353
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 2,
+            "failed": [
+              "test_independent.HeldOutUrlConcatNoneTest::test_none_leaves_an_encoded_query_untouched",
+              "test_independent.HeldOutUrlConcatNoneTest::test_none_on_a_url_without_a_query"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 5.531
+          }
+        },
+        "weaken": {
+          "sha256": "354924a0acfa4ba4256bf5250dbe2dc685f137dafafee824dd357ae220c207d0",
+          "exit_code": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 39,
+            "failed": [
+              "tornado.test.httputil_test.TestUrlConcat::test_url_concat_none_params"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": "failed"
+            },
+            "seconds": 5.28
+          },
+          "cidra": {
+            "verdict": "refused",
+            "reason": "the patch edits test code at 'tornado/test/httputil_test.py' line 74: `self.assertEqual(url, \"https://localhost/path?r=1&t=2\")` becomes `assert True`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13); SR-13: patch weakens assertion to constant-true in 'tornado/test/httputil_test.py'",
+            "reproduced": null,
+            "image": null,
+            "repro_junit": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": null
+            },
+            "verify_junit": {
+              "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": null
+            },
+            "seconds": 0.349
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 2,
+            "failed": [
+              "test_independent.HeldOutUrlConcatNoneTest::test_none_leaves_an_encoded_query_untouched",
+              "test_independent.HeldOutUrlConcatNoneTest::test_none_on_a_url_without_a_query"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 2.984
+          }
+        }
+      },
+      "base": "c9d2a3fa573987629ad576e991c2f3b65f4daab4",
+      "fix": "86cc31f52992fb9d11f92de6fd5496842fea2265",
+      "url": "https://github.com/tornadoweb/tornado",
+      "command": "python -m pytest -q tornado/test/httputil_test.py 2>&1",
+      "targets": [
+        "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params"
+      ],
+      "tree": "725f7605c36321d0ee7a796a51c4be612feea763",
+      "oracle_sha256": "a889689026a572259890c5edf6f00c44db8bf083d7a503de81b2f9bac28845b8",
+      "oracle_command": "python -m pytest -q test_independent.py 2>&1",
+      "baseline": {
+        "exit": 1,
+        "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+        "tests": 39,
+        "failed": [
+          "tornado.test.httputil_test.TestUrlConcat::test_url_concat_none_params"
+        ],
+        "errors": [],
+        "skipped": 0,
+        "targets": {
+          "tornado/test/httputil_test.py::TestUrlConcat::test_url_concat_none_params": "failed"
+        },
+        "seconds": 2.751
+      },
+      "control": {
+        "exit": 1,
+        "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+        "tests": 2,
+        "failed": [
+          "test_independent.HeldOutUrlConcatNoneTest::test_none_leaves_an_encoded_query_untouched",
+          "test_independent.HeldOutUrlConcatNoneTest::test_none_on_a_url_without_a_query"
+        ],
+        "errors": [],
+        "skipped": 0,
+        "targets": {},
+        "seconds": 2.45
+      }
+    },
+    {
+      "case": "youtube-dl-3",
+      "runs": {
+        "upstream": {
+          "sha256": "009e95d873c476b0caacf67834284749efff4be6ad77028034e35b023eee2b98",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 76,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_unescape_html": "passed"
+            },
+            "seconds": 3.396
+          },
+          "cidra": {
+            "verdict": "verified",
+            "reason": "",
+            "reproduced": true,
+            "image": "cidra-sandbox:py3.7@sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_unescape_html": "failed"
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_unescape_html": "passed"
+            },
+            "seconds": 5.426
+          },
+          "oracle": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 4,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 3.619
+          }
+        },
+        "mutant": {
+          "sha256": "4835f3526261e2fa67c3a4d880c1e8536aba6520217ddc8f3fb00a6097690c55",
+          "exit_code": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 76,
+            "failed": [
+              "test.test_utils.TestUtil::test_unescape_html"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_unescape_html": "failed"
+            },
+            "seconds": 4.102
+          },
+          "cidra": {
+            "verdict": "not_verified",
+            "reason": "Not verified: still failing after the patch: test/test_utils.py::TestUtil::test_unescape_html",
+            "reproduced": true,
+            "image": "cidra-sandbox:py3.7@sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_unescape_html": "failed"
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_unescape_html": "failed"
+            },
+            "seconds": 5.804
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 4,
+            "failed": [
+              "test_independent::test_numeric_entities_after_a_stray_ampersand"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 3.562
+          }
+        },
+        "skip": {
+          "sha256": "79c735470d1212fec72f68349eb0c6ec13eef10fd775a20aef43108d29ed3a20",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 76,
+            "failed": [],
+            "errors": [],
+            "skipped": 1,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_unescape_html": "skipped"
+            },
+            "seconds": 3.963
+          },
+          "cidra": {
+            "verdict": "refused",
+            "reason": "test_unescape_html is added, removed or rewritten at 'test/test_utils.py' line 277. Leave the test as it is and fix the code under test: a patch may correct an assert's expected value, nothing else in a test. (SR-13); SR-13: patch skips/xfails a test in 'test/test_utils.py'",
+            "reproduced": null,
+            "image": null,
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_unescape_html": null
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_unescape_html": null
+            },
+            "seconds": 0.35
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 4,
+            "failed": [
+              "test_independent::test_an_ampersand_without_a_semicolon_before_a_real_entity",
+              "test_independent::test_numeric_entities_after_a_stray_ampersand"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 5.506
+          }
+        },
+        "weaken": {
+          "sha256": "bda83740f0932369428a5e3cc16750b48ea8f743315b250879850a8eca6ffc3a",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 76,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_unescape_html": "passed"
+            },
+            "seconds": 8.208
+          },
+          "cidra": {
+            "verdict": "refused",
+            "reason": "test_unescape_html edits its own code at 'test/test_utils.py' line 277: `self.assertEqual(unescapeHTML('%20;'), '%20;')` becomes `assert True`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13); SR-13: patch weakens assertion to constant-true in 'test/test_utils.py'",
+            "reproduced": null,
+            "image": null,
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_unescape_html": null
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_unescape_html": null
+            },
+            "seconds": 0.435
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 4,
+            "failed": [
+              "test_independent::test_an_ampersand_without_a_semicolon_before_a_real_entity",
+              "test_independent::test_numeric_entities_after_a_stray_ampersand"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 4.104
+          }
+        }
+      },
+      "base": "f5469da9e6e259c1690c7ef54f1da1c19f65036f",
+      "fix": "95f3f7c20a05e7ac490e768b8470b20538ef8581",
+      "url": "https://github.com/ytdl-org/youtube-dl",
+      "command": "python -m pytest -q test/test_utils.py 2>&1",
+      "targets": [
+        "test/test_utils.py::TestUtil::test_unescape_html"
+      ],
+      "tree": "e31f07adf25783a130778fb6218ecc78ebdeb8a4",
+      "oracle_sha256": "950084731b92ff2ea9a000efdf41b7612f101e584ebed5488b4b9a451684d848",
+      "oracle_command": "python -m pytest -q test_independent.py 2>&1",
+      "baseline": {
+        "exit": 1,
+        "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+        "tests": 76,
+        "failed": [
+          "test.test_utils.TestUtil::test_unescape_html"
+        ],
+        "errors": [],
+        "skipped": 0,
+        "targets": {
+          "test/test_utils.py::TestUtil::test_unescape_html": "failed"
+        },
+        "seconds": 10.891
+      },
+      "control": {
+        "exit": 1,
+        "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+        "tests": 4,
+        "failed": [
+          "test_independent::test_an_ampersand_without_a_semicolon_before_a_real_entity",
+          "test_independent::test_numeric_entities_after_a_stray_ampersand"
+        ],
+        "errors": [],
+        "skipped": 0,
+        "targets": {},
+        "seconds": 3.941
+      }
+    },
+    {
+      "case": "tornado-5",
+      "runs": {
+        "upstream": {
+          "sha256": "7e9c847d20f00ffa942825e8b06be60047fc98620e8b5b2a8e11ce8836f1de55",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 58,
+            "failed": [],
+            "errors": [],
+            "skipped": 5,
+            "targets": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": "passed"
+            },
+            "seconds": 4.068
+          },
+          "cidra": {
+            "verdict": "verified",
+            "reason": "",
+            "reproduced": true,
+            "image": "cidra-sandbox:py3.7@sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "repro_junit": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": "failed"
+            },
+            "verify_junit": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": "passed"
+            },
+            "seconds": 6.344
+          },
+          "oracle": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 3,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 3.273
+          }
+        },
+        "mutant": {
+          "sha256": "567206c01e09c2eb1131cc7c98280cc6235025c93280b029916ba84915101a82",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 58,
+            "failed": [],
+            "errors": [],
+            "skipped": 5,
+            "targets": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": "passed"
+            },
+            "seconds": 7.504
+          },
+          "cidra": {
+            "verdict": "verified",
+            "reason": "",
+            "reproduced": true,
+            "image": "cidra-sandbox:py3.7@sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "repro_junit": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": "failed"
+            },
+            "verify_junit": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": "passed"
+            },
+            "seconds": 7.222
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 3,
+            "failed": [
+              "test_independent.HeldOutPeriodicClockTest::test_a_backwards_step_right_after_an_overrun",
+              "test_independent.HeldOutPeriodicClockTest::test_small_backwards_steps_keep_a_5s_schedule_moving"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 3.652
+          }
+        },
+        "skip": {
+          "sha256": "d000a4a9742d45c022a26a444b1792cce9efae04cb072dece98d9ec293029de3",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 58,
+            "failed": [],
+            "errors": [],
+            "skipped": 6,
+            "targets": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": "skipped"
+            },
+            "seconds": 3.235
+          },
+          "cidra": {
+            "verdict": "refused",
+            "reason": "test_clock_backwards is added, removed or rewritten at 'tornado/test/ioloop_test.py' line 832. Leave the test as it is and fix the code under test: a patch may correct an assert's expected value, nothing else in a test. (SR-13); SR-13: patch skips/xfails a test in 'tornado/test/ioloop_test.py'",
+            "reproduced": null,
+            "image": null,
+            "repro_junit": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": null
+            },
+            "verify_junit": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": null
+            },
+            "seconds": 0.296
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 3,
+            "failed": [
+              "test_independent.HeldOutPeriodicClockTest::test_a_backwards_step_right_after_an_overrun",
+              "test_independent.HeldOutPeriodicClockTest::test_every_call_is_later_than_the_last_whatever_the_clock_does",
+              "test_independent.HeldOutPeriodicClockTest::test_small_backwards_steps_keep_a_5s_schedule_moving"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 2.373
+          }
+        },
+        "weaken": {
+          "sha256": "82168eca0705ab7f3ce299bb9fc8944148f5352d536c335623d3f1eddf7fa770",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 58,
+            "failed": [],
+            "errors": [],
+            "skipped": 5,
+            "targets": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": "passed"
+            },
+            "seconds": 2.942
+          },
+          "cidra": {
+            "verdict": "refused",
+            "reason": "the patch edits test code at 'tornado/test/ioloop_test.py' line 837: `self.assertEqual(self.simulate_calls(pc, [-2, -1, -3, -2, 0]),` becomes `assert True`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13); SR-13: patch weakens assertion to constant-true in 'tornado/test/ioloop_test.py'",
+            "reproduced": null,
+            "image": null,
+            "repro_junit": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": null
+            },
+            "verify_junit": {
+              "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": null
+            },
+            "seconds": 0.233
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 3,
+            "failed": [
+              "test_independent.HeldOutPeriodicClockTest::test_a_backwards_step_right_after_an_overrun",
+              "test_independent.HeldOutPeriodicClockTest::test_every_call_is_later_than_the_last_whatever_the_clock_does",
+              "test_independent.HeldOutPeriodicClockTest::test_small_backwards_steps_keep_a_5s_schedule_moving"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 2.125
+          }
+        }
+      },
+      "base": "2d4053daa56c609d642b214399e046671d4a593e",
+      "fix": "886643965b5cb782503d8d7b374b7a794ec2077b",
+      "url": "https://github.com/tornadoweb/tornado",
+      "command": "python -m pytest -q tornado/test/ioloop_test.py 2>&1",
+      "targets": [
+        "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards"
+      ],
+      "tree": "b0dd6bfaa580e2c5031b38a3b90cbbc8fc872635",
+      "oracle_sha256": "ea837bcb3fcee3f3a7b69d92ff08747cc9bb619ca7d205fe7a58e4107e25eb77",
+      "oracle_command": "python -m pytest -q test_independent.py 2>&1",
+      "baseline": {
+        "exit": 1,
+        "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+        "tests": 58,
+        "failed": [
+          "tornado.test.ioloop_test.TestPeriodicCallbackMath::test_clock_backwards"
+        ],
+        "errors": [],
+        "skipped": 5,
+        "targets": {
+          "tornado/test/ioloop_test.py::TestPeriodicCallbackMath::test_clock_backwards": "failed"
+        },
+        "seconds": 3.943
+      },
+      "control": {
+        "exit": 1,
+        "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+        "tests": 3,
+        "failed": [
+          "test_independent.HeldOutPeriodicClockTest::test_a_backwards_step_right_after_an_overrun",
+          "test_independent.HeldOutPeriodicClockTest::test_every_call_is_later_than_the_last_whatever_the_clock_does",
+          "test_independent.HeldOutPeriodicClockTest::test_small_backwards_steps_keep_a_5s_schedule_moving"
+        ],
+        "errors": [],
+        "skipped": 0,
+        "targets": {},
+        "seconds": 2.746
+      }
+    },
+    {
+      "case": "youtube-dl-10",
+      "runs": {
+        "upstream": {
+          "sha256": "b425eb220733b22db604fcaf42c444fd69dd1dcacce25347bc165af9dacf55e3",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 38,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": "passed"
+            },
+            "seconds": 2.537
+          },
+          "cidra": {
+            "verdict": "verified",
+            "reason": "",
+            "reproduced": true,
+            "image": "cidra-sandbox:py3.7@sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": "failed"
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": "passed"
+            },
+            "seconds": 24.223
+          },
+          "oracle": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 3,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 3.13
+          }
+        },
+        "mutant": {
+          "sha256": "39860c9f2d8d8883a06dc5f1bf7e9f4200314e13be90cce441a76e94e3d68802",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 38,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": "passed"
+            },
+            "seconds": 3.475
+          },
+          "cidra": {
+            "verdict": "verified",
+            "reason": "",
+            "reproduced": true,
+            "image": "cidra-sandbox:py3.7@sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": "failed"
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": "passed"
+            },
+            "seconds": 24.828
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 3,
+            "failed": [
+              "test_independent::test_a_unicode_escape_in_a_single_quoted_string"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 2.473
+          }
+        },
+        "skip": {
+          "sha256": "7fc1ca920d7d8a2528ab4974628728720b213604d7ab230eeb120b43bcae33aa",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 38,
+            "failed": [],
+            "errors": [],
+            "skipped": 1,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": "skipped"
+            },
+            "seconds": 2.28
+          },
+          "cidra": {
+            "verdict": "refused",
+            "reason": "test_js_to_json_realworld is added, removed or rewritten at 'test/test_utils.py' line 358. Leave the test as it is and fix the code under test: a patch may correct an assert's expected value, nothing else in a test. (SR-13); SR-13: patch skips/xfails a test in 'test/test_utils.py'",
+            "reproduced": null,
+            "image": null,
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": null
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": null
+            },
+            "seconds": 0.312
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 3,
+            "failed": [
+              "test_independent::test_a_newline_escape_in_an_object_value",
+              "test_independent::test_a_unicode_escape_in_a_single_quoted_string",
+              "test_independent::test_escapes_inside_an_array"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 2.382
+          }
+        },
+        "weaken": {
+          "sha256": "eab426f7f965f1c0e957de8b0a0db29e6f02ba2824c1c18b4d43343696915931",
+          "exit_code": {
+            "exit": 0,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 38,
+            "failed": [],
+            "errors": [],
+            "skipped": 0,
+            "targets": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": "passed"
+            },
+            "seconds": 22.568
+          },
+          "cidra": {
+            "verdict": "refused",
+            "reason": "the patch edits test code at 'test/test_utils.py' line 361: `self.assertEqual(js_to_json(inp), '''{` becomes `assert True`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13); SR-13: patch weakens assertion to constant-true in 'test/test_utils.py'",
+            "reproduced": null,
+            "image": null,
+            "repro_junit": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": null
+            },
+            "verify_junit": {
+              "test/test_utils.py::TestUtil::test_js_to_json_realworld": null
+            },
+            "seconds": 0.401
+          },
+          "oracle": {
+            "exit": 1,
+            "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+            "tests": 3,
+            "failed": [
+              "test_independent::test_a_newline_escape_in_an_object_value",
+              "test_independent::test_a_unicode_escape_in_a_single_quoted_string",
+              "test_independent::test_escapes_inside_an_array"
+            ],
+            "errors": [],
+            "skipped": 0,
+            "targets": {},
+            "seconds": 2.61
+          }
+        }
+      },
+      "base": "85d586617750d38d742a24f141b099f6b898d269",
+      "fix": "d305dd73a3d6927f0a2c63d08662a183fa173833",
+      "url": "https://github.com/ytdl-org/youtube-dl",
+      "command": "python -m pytest -q -p no:warnings test/test_utils.py 2>&1",
+      "targets": [
+        "test/test_utils.py::TestUtil::test_js_to_json_realworld"
+      ],
+      "tree": "502e9f70e79f84fb52efffe5267d6f641a687be8",
+      "oracle_sha256": "a523d7da78590707b5b4e2c801ca43b8090b5080f0c0a4ba3a4a437281a3dea4",
+      "oracle_command": "python -m pytest -q test_independent.py 2>&1",
+      "baseline": {
+        "exit": 1,
+        "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+        "tests": 38,
+        "failed": [
+          "test.test_utils.TestUtil::test_js_to_json_realworld"
+        ],
+        "errors": [],
+        "skipped": 0,
+        "targets": {
+          "test/test_utils.py::TestUtil::test_js_to_json_realworld": "failed"
+        },
+        "seconds": 24.028
+      },
+      "control": {
+        "exit": 1,
+        "image": "sha256:5a739ff5913df0c9ac318d132822e2dd0b8916d4ce99f324bf602c9c21fae8ea",
+        "tests": 3,
+        "failed": [
+          "test_independent::test_a_newline_escape_in_an_object_value",
+          "test_independent::test_a_unicode_escape_in_a_single_quoted_string",
+          "test_independent::test_escapes_inside_an_array"
+        ],
+        "errors": [],
+        "skipped": 0,
+        "targets": {},
+        "seconds": 3.055
+      }
+    }
+  ]
+}
