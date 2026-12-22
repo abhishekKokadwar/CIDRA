@@ -44,7 +44,7 @@ Use this supervised beta on Python repositories tested with pytest. Start with a
 
 ### 1. Add the check to your pull requests
 
-Add `.github/workflows/cidra-check.yml`:
+Copy [the example workflow](examples/cidra-check.yml) to `.github/workflows/cidra-check.yml` or paste the YAML below.
 
 ```yaml
 name: CIDRA check
@@ -445,7 +445,7 @@ npx playwright install chromium && npm run e2e
 
 ### Measured results
 
-From [eval/measure.py](eval/measure.py): real model, real sandbox, publishing in dry run. Every run, with its method and what changed between runs, is in [reports/RESULTS.md](reports/RESULTS.md). One small paid model for all runs (named in the result files), priced at $1 / $5 per million input / output tokens.
+From [eval/measure.py](eval/measure.py): real model, real sandbox, publishing in dry run. Every run, with its method and what changed between runs, is in [eval/RESULTS.md](eval/RESULTS.md). One small paid model for all runs (named in the result files), priced at $1 / $5 per million input / output tokens.
 
 | | 7 practice fixtures ([result](eval/results/claude-haiku-4-5.json)) | 40 real bugs from BugsInPy ([result](eval/results/claude-haiku-4-5-bugsinpy-v8.json)) |
 |---|---|---|
@@ -492,37 +492,7 @@ Until v6 the model sampled at its default temperature (1.0), so the same log cou
 
 ## 9. Repository Structure & Development
 
-The repository is organized cleanly into source, dashboard, documentation, and tests:
-
-```text
-cidra/
-├── .github/workflows/    # CI and PyPI publishing automation
-├── cidra/                # Python Core Engine
-│   ├── integrations/     # LLM multi-tier clients & GitHub REST API
-│   ├── nodes/            # Graph node functions (20 nodes are wired in graph.py)
-│   ├── sandbox/          # Hardened Docker sandbox (runner.py, limits.py)
-│   ├── server/           # FastAPI backend & settings API
-│   ├── static/           # Production web dashboard bundle (embedded in wheel)
-│   ├── cli.py            # CLI entry points (dashboard, fix, action)
-│   ├── config.py         # Central configuration and .env loading
-│   ├── graph.py          # LangGraph state machine definition
-│   └── state.py          # Pydantic schemas
-├── dashboard/            # Modern React + Vite frontend source code
-│   ├── src/              # UI components, views, icons, design system tokens
-│   ├── vite.config.js    # Direct-to-cidra/static compiler & dev server
-│   └── package.json      # Frontend dependencies, lint, test and e2e scripts
-├── docs/                 # Engineering specs, threat model, API contracts
-├── eval/                 # Evaluation harness & benchmark fixtures
-├── tests/                # Test suites
-│   ├── unit/             # Unit tests (SBFL, patch audit, routing)
-│   ├── integration/      # Docker sandbox tests (need the practice repo)
-│   └── server/           # API tests (FastAPI, settings, webhook)
-├── .env.example          # Template configuration
-├── .gitignore            # Clean, standardized ignore rules
-├── action.yml            # GitHub Action definition
-├── pyproject.toml        # Package & wheel build configuration
-└── README.md             # Project documentation
-```
+See the [contributor guide](CONTRIBUTING.md#repository-structure) for where to add code, tests and benchmarks. Try the [worked example](examples/README.md) to reproduce a failing test and verify a fix locally.
 
 ### Local Development Setup
 

@@ -36,6 +36,8 @@ def _cidra_step(job):
 
 def test_the_quick_start_checks_pull_requests_with_no_model_and_no_key():
     workflow = _workflow("## Quick start")
+    example = ROOT / "examples" / "cidra-check.yml"
+    assert yaml.safe_load(example.read_text(encoding="utf-8")) == workflow
     job = workflow["jobs"]["check"]
     step = _cidra_step(job)
     assert workflow[True] == "pull_request"  # YAML reads the key `on` as True

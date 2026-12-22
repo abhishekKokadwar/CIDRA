@@ -1,16 +1,22 @@
-# React + Vite
+# CIDRA dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Edit React components and their Vitest tests in `src/`. Put public assets in `public/` and Playwright scenarios in `e2e/`.
 
-Currently, two official plugins are available:
+Install CIDRA with `pip install -e ".[dev]"` from the repository root. Start `cidra dashboard` for the API on port 8000. In another terminal, run these commands from `dashboard/`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm ci
+npm run dev
+```
 
-## React Compiler
+Vite proxies `/api` and `/telemetry.json` to the Python server. Before submitting a UI change, stop Vite and run the checks in the same directory.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```sh
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run e2e
+```
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+The build mirrors `dist/` into [cidra/static/](../cidra/static/) for the installed CLI. Review and commit the generated bundle with its source changes. Playwright starts its own servers on ports 8791 and 8792 using scratch data.

@@ -1,4 +1,4 @@
-"""The table of measured BugsInPy runs in reports/RESULTS.md, computed from the
+"""The table of measured BugsInPy runs in eval/RESULTS.md, computed from the
 result files in eval/results/. Every number in it comes from a committed file.
 
     python eval/results_table.py      # prints the table to paste into the report
@@ -19,9 +19,9 @@ def row(version: str) -> str:
     decline = [r for r in runs if r["expected_outcome"] == "diagnosis_only"]
     judged = RESULTS / f"{name}-held-out.json"
     false = (f"[{json.loads(judged.read_text(encoding='utf-8'))['false_verified'].replace('/', ' / ')}]"
-             f"(../eval/results/{judged.name})") if judged.is_file() else "not judged"
+             f"(results/{judged.name})") if judged.is_file() else "not judged"
     costs = [r["cost_usd"] or 0 for r in runs]
-    return (f"| [{version}](../eval/results/{name}.json) | {len(runs)} "
+    return (f"| [{version}](results/{name}.json) | {len(runs)} "
             f"| {sum(bool(r['diagnosis_correct']) for r in runs)} / {len(runs)} "
             f"| {sum(r['outcome'] == 'verified_fix' for r in fixable)} / {len(fixable)} "
             f"| {sum(r['outcome'] == 'diagnosis_only' for r in decline)} / {len(decline)} "
