@@ -6,7 +6,22 @@ CIDRA safely diagnoses and repairs CI failures. Start with one solo developer wh
 each proposed repair. Call it **verified** only when the evidence shows the original failure
 was reproduced, every required test passed after the fix, and no new regressions were detected.
 
-## Local beta candidate
+## Supervised beta candidate
+
+**Alignment on 2026-12-22.** #114 landed as `596b161` and #112 passed
+[CI](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51055310800)
+with the audit fix before landing as `b8ee3ac`. The aligned #115 keeps
+the exact verifier and test files from `4886e64`. On that draft head,
+539 unit/server and 82 Docker tests passed locally with no skips.
+The [hosted run](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51052166264)
+passed all seven stub cases with three valid held-out fixes. Its only
+failed requirement was the dependency audit addressed by #114.
+
+From a fresh install of `4886e64` outside the checkout, both Black/1 and
+youtube-dl/1 verified against their upstream fixes. Replaying each printed
+`cidra verify` command with the same diff reproduced failed → passed.
+The youtube-dl skip control was refused. Black still needs the explicit
+install described below.
 
 **Clean Linux validation on 2026-12-22.** The archive of `182c214` passed
 539 unit/server tests and all 82 Docker integration tests with a fresh
@@ -16,8 +31,7 @@ four installed check-pr cases from step 5 of `scripts/smoke_installed.sh`.
 The good patch showed failed → passed, the regression named test_zero,
 the green baseline did not reproduce and setup failure returned error.
 After replaying the commits onto #112 at `3a8d292`, the tree at `2a93961`
-matched the tested archive outside this roadmap. Hosted CI for the
-draft still needs the dashboard dependency updates from #114.
+matched the tested archive outside this roadmap.
 
 The collection fix on #112 (`3a8d292`) passed the seven-case stub pipeline.
 The local candidate also includes stricter baseline reproduction (`21a0846`)
@@ -236,6 +250,18 @@ evidence for each verdict and require zero false verifications across the added 
 | Verify the live webhook | Unverified. [Known gap G-02](KNOWN_GAPS.md) tracks the receiver in `cidra/server/app.py`. | Deliver a real signed failure event twice and confirm one run checks the correct commit and posts one evidence-backed report. |
 | Autonomous merge gating | Deferred. The skipped-target result at `877ca53` violates the verification contract. | Before reconsidering, run in advisory mode and compare every verdict with human review on a fixed trial set. Require zero false approvals. |
 | Team features | Deferred. The three pilot repos exercised a single account. | Before scheduling team work, document a review task that two developers cannot complete with the solo workflow. |
+
+## Dashboard audit checkpoint · 2026-12-22
+
+[CI on #112](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51036767189)
+failed SEC-CI because npm flagged Vite and parse5. Rechecking #113 locally
+with Vite 8.4.4 still flagged parse5. Updating parse5 to 8.1.1 and its
+entities dependency to 9.0.0 cleared the audit. Rebuilt the packaged
+dashboard to address the stale bundle reported on #113.
+
+On Linux with Node 22, npm ci and lint passed, npm audit reported zero
+vulnerabilities, and all eight component tests and eight Chromium tests
+passed. Two builds produced identical JS and CSS hashes. [PR #114](https://github.com/abhishekKokadwar/CIDRA/pull/114) passed CI and landed as `596b161`.
 
 <details>
 <summary>Historical plan through December 6, 2026 · superseded milestones and priorities</summary>
