@@ -126,11 +126,23 @@ jobs:
         cache: pip
     - run: pip install ".[dev]"
     - run: bash scripts/retry.sh docker build -t cidra-sandbox:base -f cidra/sandbox/Dockerfile cidra/sandbox
+    - name: Build pinned BugsInPy smoke environment
+      run: |
+        bash scripts/retry.sh docker build -t cidra-sandbox:py3.7 \
+          --build-arg PYTHON_IMAGE="$(python -c 'from cidra.sandbox.limits import PYTHON_IMAGES; print(PYTHON_IMAGES["3.7"])')" \
+          --build-arg TEST_TOOLS="$(tr '\n' ' ' < eval/verifier/sandbox.txt)" cidra/sandbox
     - name: Integration tests (real sandbox)
       env:
+        CIDRA_BENCHMARK_RESULTS: verifier-smoke.json
         CIDRA_REQ_REPORT: req-integration.json
         COVERAGE_FILE: coverage-integration
       run: pytest -q tests/integration --cov --cov-report= --cov-fail-under=0  # the coverage job checks the combined total
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: verifier-smoke
+        path: verifier-smoke.json
+        if-no-files-found: warn
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: cov-integration
