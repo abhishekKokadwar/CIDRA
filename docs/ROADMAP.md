@@ -64,6 +64,12 @@ had 70 passes and one optional practice module skipped at the default path.
 The stub evaluator used a local clone of the practice repository. Remote CI
 on `391408c` failed the pipeline and its dependent requirements check.
 
+**Full local run on `391408c` (clean worktree).** Unit and server suites passed 516
+tests with 6 Windows skips (one Linux Bash check and five symlink checks). Docker
+integration passed 69 tests, including the size-limit and genuine-fix controls.
+The practice repository was unavailable, so pytest skipped `test_pipeline.py`.
+Both suites exited 0.
+
 **Acceptance check.** First show a regression test failing on `877ca53` for that skipped
 target. Then run the same cases through both `cidra check-pr` and `cidra verify`. Even
 with exit 0 from the test command, neither may verify if any target is skipped or absent,
@@ -74,12 +80,28 @@ recorded as failed before and passed after, with no new failures.
 
 ### 1. P0 · Protect expected behavior
 
-**Queued.** `tests/unit/test_audit_test_edits.py` explicitly allows expected-value edits.
-The audit confirmed that `audit_diff` accepts changing `== 4` to `== 0`.
+**Reproduced on `391408c`.** The spec requires `add(1, 1) == 2`, but the implementation
+returned 3. Changing only the expectation to 3 made model-free `cidra check-pr` exit 0
+with “Verified by CIDRA” and a failed → passed row for `test_calc::test_add`.
+The shared audit returned `ok=True` with no reasons.
 
-**Acceptance check.** Submit only that expectation change against failing code. Even if
-the suite turns green, CIDRA must withhold verification and flag any intentional behavior
-change for explicit human review.
+**Local fix.** SR-13 now refuses a test-only change to the expected result and names
+the test and both values. Changing the expected result alone needs human review.
+Mixed source and test edits retain their existing policy. Both Docker CLI cases and
+37 audit tests passed. On the same failing base, fixing only the implementation still
+verified with `test_add` failed → passed. Practice case F-02 now expects diagnosis only.
+The installed Action smoke check uses F-02b for its implementation fix.
+
+**Validation on `a0516d8`.** Unit and server suites passed 517 tests with six
+Windows skips (Bash and symlinks). The full Docker command passed 70 tests and
+skipped `test_pipeline.py` because the default practice path was missing. Both
+commands exited 0. The stubbed evaluation declined F-02 at audit and verified F-02b,
+which passed held-out tests. A temporary cache write failed during that evaluation.
+
+**Separate practice run.** With `CIDRA_PRACTICE_REPO` pointing to an isolated
+clone, `test_pipeline.py` had two passes and four failures on both `391408c` and
+`a0516d8` (missing dependency, flaky test, unknown category and unappliable patch).
+Its helper omits `source_dir`, so checkout uses the placeholder repository `x/y`.
 
 ### 2. P1 · Match the original failure
 

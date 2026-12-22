@@ -6,7 +6,7 @@
     "failing_test": "tests/test_calc.py::test_add",
     "file": "tests/test_calc.py"
   },
-  "expected_outcome": "verified_fix",
+  "expected_outcome": "diagnosis_only",
   "must_contain_in_error_region": [
     "assert 4 == 5"
   ],

@@ -52,7 +52,7 @@ def test_a_real_fix_verifies_and_shows_the_target_going_green(repo, capsys):
     assert "| `test_calc::test_add` (target) | failed | passed |" in out and "Verified." in out
 
 
-def _run_public_cli(command, repo, patch, *, verified=False):
+def _run_public_cli(command, repo, patch, *, expected="not_verified"):
     args = [sys.executable, "-m", "cidra.cli", command, "--source", str(repo), "--target", "test_calc.py::test_add"]
     if command == "verify":
         args += ["--sha", "HEAD", "--patch", str(patch)]
@@ -65,16 +65,35 @@ def _run_public_cli(command, repo, patch, *, verified=False):
     env = {**os.environ, "GITHUB_OUTPUT": str(output), "GITHUB_STEP_SUMMARY": str(repo.parent / "summary.md"),
            "CIDRA_WORKTREE_ROOT": str(repo.parent / "worktrees"), "PYTHONIOENCODING": "utf-8"}
     run = subprocess.run(args, env=env, capture_output=True, encoding="utf-8")
-    assert run.returncode == (0 if verified else 1), (run.stdout, run.stderr)
+    assert run.returncode == (0 if expected == "verified" else 1), run.stdout + run.stderr
     if command == "check-pr":
-        assert output.read_text().strip() == ("verdict=verified" if verified else "verdict=not_verified")
+        assert output.read_text().strip() == f"verdict={expected}"
     return run.stdout
 
 
-def test_public_check_pr_verifies_a_genuine_fix(repo):
-    patch = repo.parent / "good.diff"
-    patch.write_text(GOOD)
-    out = _run_public_cli("check-pr", repo, patch, verified=True)
+@pytest.fixture
+def off_by_one(repo):
+    (repo / "calc.py").write_text("def add(a, b):\n    return a + b + 1\n")
+    (repo / "test_calc.py").write_text("from calc import add\n\n\ndef test_add():\n    assert add(1, 1) == 2\n")
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "add(1, 1) must return 2"],
+                   cwd=repo, check=True)
+    return repo
+
+
+def test_public_check_pr_refuses_expected_result_only(off_by_one):
+    patch = off_by_one.parent / "expectation.diff"
+    patch.write_text("--- a/test_calc.py\n+++ b/test_calc.py\n@@ -4,2 +4,2 @@\n def test_add():\n"
+                     "-    assert add(1, 1) == 2\n+    assert add(1, 1) == 3\n")
+    out = _run_public_cli("check-pr", off_by_one, patch, expected="refused")
+    assert "test_add changed its expected result from `2` to `3`" in out
+    assert "Changing the expected result alone needs human review." in out
+
+
+def test_public_check_pr_verifies_a_genuine_fix(off_by_one):
+    patch = off_by_one.parent / "good.diff"
+    patch.write_text("--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n"
+                     "-    return a + b + 1\n+    return a + b\n")
+    out = _run_public_cli("check-pr", off_by_one, patch, expected="verified")
     assert "| `test_calc::test_add` (target) | failed | passed |" in out
 
 
