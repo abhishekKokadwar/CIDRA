@@ -3,6 +3,20 @@
 CIDRA is created and maintained by Abhishek Kokadwar ([@abhishekKokadwar](https://github.com/abhishekKokadwar)).
 This file says how changes are made, so the history stays readable and every change can be traced to who made it and why.
 
+## Repository structure
+
+| When you change | Where to work |
+|---|---|
+| Verification or CLI behavior | Start in [cidra/](cidra/). Commands live in `cli.py`, verdicts in `gate.py` and per-test results in `junit.py`. |
+| Repair or agent behavior | Wire steps in `cidra/graph.py` and implement them in `cidra/nodes/`. External patch generators belong in `cidra/agents.py`. The verifier judges their output independently. |
+| Isolation | Keep container images, execution limits and networking in [cidra/sandbox/](cidra/sandbox/). Exercise changes with Docker. |
+| API or UI | Use `cidra/server/` for routes and [dashboard/](dashboard/README.md) for UI source and browser tests. The build generates `cidra/static/` for the wheel. |
+| Regression coverage | Add fast cases to `tests/unit/`, API cases to `tests/server/` and Docker cases to `tests/integration/`. See [test commands](tests/README.md). |
+| Benchmarks | Add runners and fixtures in [eval/](eval/README.md). Preserve raw runs in `eval/results/` and link them from [the report](eval/RESULTS.md). |
+| Onboarding and tooling | Put runnable samples in [examples/](examples/README.md), design notes and requirements in [docs/](docs/), and CI utilities in [scripts/](scripts/). |
+
+`pyproject.toml` defines package dependencies, the CLI and wheel contents. Root `action.yml` is the public Action. CI workflows live in `.github/workflows/`.
+
 ## Workflow
 
 1. **Branch from `main`.** Never commit to `main` directly.

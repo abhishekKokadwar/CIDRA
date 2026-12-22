@@ -1,0 +1,16 @@
+name: CIDRA check
+on: pull_request
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write       # post the verdict
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0         # the base commit is needed too
+          persist-credentials: false
+      - uses: abhishekKokadwar/CIDRA@77bbf2a8ae91e936165426b2c191541c7d6dc916   # supervised beta
+        with:
+          mode: check-pr
