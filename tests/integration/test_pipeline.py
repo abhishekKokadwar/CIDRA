@@ -31,7 +31,7 @@ def _sandbox_ids():
             or any("cidra-sandbox" in tag for tag in c.image.tags)}
 
 
-def _run(run_id, fid, analysis, edit=None):
+def _run(run_id, fid, analysis, edit=None, *, test_command=None):
     folder = pathlib.Path("eval/fixtures") / fid
     meta = json.loads((folder / "meta.json").read_text())
     with mockpatch("cidra.nodes.analyze.analyze_region", return_value=analysis), \
@@ -44,6 +44,7 @@ def _run(run_id, fid, analysis, edit=None):
             state = build_graph().invoke({
                 "run_id": run_id, "repo": meta["gh_repo"], "commit_sha": meta["gh_sha"],
                 "source_dir": str(PRACTICE), "dry_run": True,
+                "test_command": test_command,
                 "raw_log": (folder / "local.log").read_text(), "ci_env": CI_ENV,
             })
         finally:
@@ -82,7 +83,22 @@ def test_env_config_never_claims_a_fix():
 def test_flaky_is_detected_and_never_patched():
     a = Analysis(category="flaky_test", confidence=0.8, evidence="random",
                  proposed_action="none", failing_test="tests/test_timing.py::test_race_condition")
-    s = _run("t-f04", "F-04", a)
+    # F-04 samples random.random() < 0.5. Alternate seeds in the isolated
+    # session so five real pytest runs cannot all agree by chance.
+    command = """python -c '
+import pathlib, pytest, random
+class SeedRace:
+    def pytest_runtest_call(self, item):
+        if item.name == "test_race_condition":
+            marker = pathlib.Path("/tmp/f04-seed")
+            seed = int(marker.read_text()) if marker.exists() else 0
+            marker.write_text(str(1 - seed))
+            random.seed(seed)
+raise SystemExit(pytest.main(["-q"], plugins=[SeedRace()]))
+' 2>&1"""
+    s = _run("t-f04", "F-04", a, test_command=command)
+    assert [r.exit_code for r in s["repro_results"] if r.step == "test"] == [1, 0, 1, 0, 1]
+    assert s["flaky_pass_count"] == 2
     assert s["outcome"] == "flaky_detected", s["outcome"]
     assert s.get("fix_attempts", 0) == 0, "attempted to patch a flaky test"
     assert s["_llm_fix_calls"] == 0

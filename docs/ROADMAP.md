@@ -76,6 +76,17 @@ every scenario, including failed runs. A real Docker control detected
 both a running and a stopped sandbox and confirmed removal at session
 exit, without touching the pre-existing container.
 
+On `d0df8aa` the cleanup test passed. The full run had 539 unit/server
+passes and 81 Docker passes, with one failure in the random F-04 scenario.
+Five independent coin flips can agree by chance. The integration test now
+alternates random seeds in pytest before the practice race test runs.
+The focused Docker check observed exit codes 1, 0, 1, 0, 1, detected
+flakiness and attempted no repair. The stub evaluation remains unseeded.
+
+[Dashboard PR #114](https://github.com/abhishekKokadwar/CIDRA/pull/114)
+passed GitHub CI at `eb7dedf`, including the dependency audit, frontend,
+Chromium and requirements jobs. It is separate from #112 and this candidate.
+
 The combined local stub evaluation matched all seven expected diagnoses
 and outcomes with zero model spend. Three fixes verified and four cases
 declined, including the F-02 expectation edit. The first run validated
