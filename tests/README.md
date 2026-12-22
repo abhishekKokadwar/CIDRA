@@ -17,6 +17,8 @@ pytest                     # full suite (needs Docker + the cidra-sandbox:base i
 pytest tests/unit          # just one group
 ```
 
+`pytest.ini` sets discovery to `tests/` and registers the markers.
+`tests/conftest.py` records requirement coverage for CI.
 `conftest.py` (repo root) puts the repo on `sys.path` and anchors the working
 directory to the root, so fixture paths like `eval/fixtures/...` resolve no matter
 where pytest is invoked. Integration tests are auto-marked `docker` by

@@ -9,6 +9,7 @@ import os
 import pathlib
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -72,16 +73,15 @@ def test_the_readme_install_has_the_commands_it_documents_and_gives_a_verdict(tm
     # The README's local check, word for word, on a repository with a failing test and a fix.
     check = shlex.split(commands["cidra check-pr"])
     repo = tmp_path / "repo"
-    repo.mkdir()
-    (repo / "requirements.txt").write_text("")
+    example = ROOT / "examples" / "check-pr"
+    shutil.copytree(example, repo, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
     (repo / "calc.py").write_text("def add(a, b):\n    return a - b\n")
-    (repo / "test_calc.py").write_text("from calc import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n")
     base, head = check[check.index("--base") + 1], check[check.index("--head") + 1]
     subprocess.run(["git", "init", "-q", "-b", base], cwd=repo, check=True)
     subprocess.run([*GIT, "add", "-A"], cwd=repo, check=True)
     subprocess.run([*GIT, "commit", "-q", "-m", "failing"], cwd=repo, check=True)
     subprocess.run(["git", "checkout", "-q", "-b", head], cwd=repo, check=True)
-    (repo / "calc.py").write_text("def add(a, b):\n    return a + b\n")
+    shutil.copyfile(example / "calc.py", repo / "calc.py")
     subprocess.run([*GIT, "commit", "-q", "-am", "fix"], cwd=repo, check=True)
     run = subprocess.run([cidra, *check[1:]], cwd=repo, env=env, capture_output=True, text=True,
                          encoding="utf-8", errors="replace", timeout=900)
