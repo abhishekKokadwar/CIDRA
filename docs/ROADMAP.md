@@ -65,8 +65,16 @@ failures in five scenario tests. The harness checked out branches but sent
 the graph a placeholder remote commit and mocked an obsolete diff field.
 It now supplies the local clone, each fixture's pinned GitHub SHA and a
 typed patch in dry-run mode. All five scenarios passed on the local clone,
-including the three-attempt limit. The container cleanup check runs
-separately from competing Docker workloads in the full suite.
+including the three-attempt limit.
+
+On `d76bc81`, 539 Linux unit/server tests and 76 Docker tests passed,
+with the optional practice module skipped. With the clone enabled on
+`481454f`, all 539 unit/server tests passed and Docker reported 81 passes
+and one failure. The cleanup assertion counted a container stopped five
+days before this run. The harness now checks for new sandbox IDs after
+every scenario, including failed runs. A real Docker control detected
+both a running and a stopped sandbox and confirmed removal at session
+exit, without touching the pre-existing container.
 
 The combined local stub evaluation matched all seven expected diagnoses
 and outcomes with zero model spend. Three fixes verified and four cases

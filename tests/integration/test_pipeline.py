@@ -10,6 +10,7 @@ from unittest.mock import patch as mockpatch
 
 from cidra.graph import build_graph
 from cidra.nodes.fix import Edit, Patch
+from cidra.sandbox.runner import Session, client
 from cidra.state import Analysis
 
 import pytest
@@ -24,6 +25,12 @@ if not (PRACTICE / ".git").exists():
 CI_ENV = {"API_TOKEN": "tok_practice_value"}
 
 
+def _sandbox_ids():
+    return {c.id for c in client().containers.list(all=True)
+            if "cidra-sandbox" in c.attrs["Config"]["Image"]
+            or any("cidra-sandbox" in tag for tag in c.image.tags)}
+
+
 def _run(run_id, fid, analysis, edit=None):
     folder = pathlib.Path("eval/fixtures") / fid
     meta = json.loads((folder / "meta.json").read_text())
@@ -32,11 +39,16 @@ def _run(run_id, fid, analysis, edit=None):
          mockpatch("cidra.nodes.fix_cache.get", return_value=None), \
          mockpatch("cidra.nodes.fix_cache.put", return_value=True):
         gen.return_value = Patch(edits=[edit] if edit else [], rationale="fixture")
-        state = build_graph().invoke({
-            "run_id": run_id, "repo": meta["gh_repo"], "commit_sha": meta["gh_sha"],
-            "source_dir": str(PRACTICE), "dry_run": True,
-            "raw_log": (folder / "local.log").read_text(), "ci_env": CI_ENV,
-        })
+        before = _sandbox_ids()
+        try:
+            state = build_graph().invoke({
+                "run_id": run_id, "repo": meta["gh_repo"], "commit_sha": meta["gh_sha"],
+                "source_dir": str(PRACTICE), "dry_run": True,
+                "raw_log": (folder / "local.log").read_text(), "ci_env": CI_ENV,
+            })
+        finally:
+            leaked = _sandbox_ids() - before
+            assert not leaked, f"{run_id} leaked containers: {leaked}"
         state["_llm_fix_calls"] = gen.call_count
         return state
 
@@ -96,9 +108,15 @@ def test_unappliable_patch_never_claims_success():
 
 
 def test_no_containers_leak():
-    from cidra.sandbox.runner import client
-    assert not [c for c in client().containers.list(all=True)
-                if c.image.tags and "cidra-sandbox" in c.image.tags[0]], "container leaked"
+    # Prove the check sees a stopped sandbox too, even on a shared daemon.
+    from tempfile import TemporaryDirectory
+
+    before = _sandbox_ids()
+    with TemporaryDirectory() as source, Session(pathlib.Path(source)) as session:
+        assert _sandbox_ids() - before == {session.container.id}
+        session.container.stop(timeout=1)
+        assert _sandbox_ids() - before == {session.container.id}
+    assert _sandbox_ids() == before
 
 
 if __name__ == "__main__":
