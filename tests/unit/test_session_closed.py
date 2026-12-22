@@ -2,13 +2,36 @@
 not an AttributeError on None. No Docker needed: nothing is started."""
 
 import io
+import os
 import tarfile
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 
+from cidra.sandbox import runner
 from cidra.sandbox.runner import Session
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks require privileges on Windows")
+def test_checkout_archive_rejects_a_symlink_outside_the_tree(tmp_path):
+    tree = tmp_path / "repo"
+    tree.mkdir()
+    (tmp_path / "outside").write_text("outside data")
+    (tree / "link").symlink_to("../outside")
+    with pytest.raises(ValueError, match="symlink"):
+        runner._tar_bytes(tree)
+
+
+def test_failed_checkout_upload_releases_container(tmp_path, monkeypatch):
+    box = Mock()
+    box.put_archive.side_effect = RuntimeError("upload failed")
+    monkeypatch.setattr(runner, "_create", lambda *args: box)
+    monkeypatch.setattr(runner, "ensure_image", lambda python: "sandbox")
+    monkeypatch.setattr(runner, "client", Mock())
+    with pytest.raises(RuntimeError, match="upload failed"), Session(tmp_path):
+        pytest.fail("session started")
+    box.remove.assert_called_once_with(force=True)
 
 
 @pytest.mark.req("M1-JUNIT")

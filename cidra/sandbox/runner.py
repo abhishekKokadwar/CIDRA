@@ -123,7 +123,12 @@ def _tar_bytes(src: Path) -> bytes:
             # Files land owned by the non-root container user.
             info.uid = info.gid = limits.UID
             info.uname = info.gname = limits.USER
-            if path.is_file():
+            if info.issym():
+                # A link header carries only its target, never the target's bytes.
+                if Path(info.linkname).is_absolute() or not path.resolve().is_relative_to(src.resolve()):
+                    raise ValueError(f"symlink leaves checkout: {info.name}")
+                tar.addfile(info)
+            elif info.isfile():
                 data = path.read_bytes()
                 # The container is Linux; a CRLF host checkout would make every
                 # unified diff fail to apply. Normalise text on the way in.
@@ -131,7 +136,7 @@ def _tar_bytes(src: Path) -> bytes:
                     data = data.replace(b"\r\n", b"\n")
                 info.size = len(data)
                 tar.addfile(info, io.BytesIO(data))
-            elif path.is_dir():
+            elif info.isdir() or info.islnk():
                 tar.addfile(info)
     return buf.getvalue()
 
@@ -277,13 +282,18 @@ class Session:
         self.image = ensure_image(self.python)
         self.image_id = client().images.get(self.image).id  # the exact image, for the evidence block
         self.container = box = _create("none", self.image)
-        box.start()
-        box.put_archive(limits.WORKDIR, _tar_bytes(self.source_dir))
-        code, out, err = _exec_with_timeout(
-            box, ["cp", "-a", limits.WORKDIR, limits.PRISTINE], 120, limits.WORKDIR
-        )
-        if code != 0:
-            raise RuntimeError(f"could not snapshot the checkout: {_tail(err or out)}")
+        try:
+            box.start()
+            box.put_archive(limits.WORKDIR, _tar_bytes(self.source_dir))
+            code, out, err = _exec_with_timeout(
+                box, ["cp", "-a", limits.WORKDIR, limits.PRISTINE], 120, limits.WORKDIR
+            )
+            if code != 0:
+                raise RuntimeError(f"could not snapshot the checkout: {_tail(err or out)}")
+        except BaseException:
+            # Python calls __exit__ only after __enter__ succeeds.
+            self.__exit__()
+            raise
         return self
 
     def __exit__(self, *exc) -> None:

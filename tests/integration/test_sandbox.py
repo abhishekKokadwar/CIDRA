@@ -4,6 +4,7 @@ Needs Docker and the sandbox image (CI builds both). These assert the isolation
 properties hold, not just that commands run.
 """
 
+import os
 import pathlib
 import tempfile
 
@@ -24,6 +25,15 @@ def _tmp_source() -> pathlib.Path:
     d = pathlib.Path(tempfile.mkdtemp(prefix="cidra_src_"))
     (d / "hello.py").write_text("print('hi')\n")
     return d
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symlinks require privileges on Windows")
+@pytest.mark.req("R2")
+def test_checkout_with_a_relative_symlink(tmp_path):
+    (tmp_path / "link").symlink_to("target")
+    (tmp_path / "target").write_text("checkout data")
+    result = run_in_sandbox("test", tmp_path, "test -L link && cat link")
+    assert result.passed and result.stdout_tail.strip() == "checkout data"
 
 
 def test_runs_a_command():

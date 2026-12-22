@@ -6,6 +6,36 @@ CIDRA safely diagnoses and repairs CI failures. Start with one solo developer wh
 each proposed repair. Call it **verified** only when the evidence shows the original failure
 was reproduced, every required test passed after the fix, and no new regressions were detected.
 
+## Local beta candidate
+
+The collection fix on #112 (`3a8d292`) passed the seven-case stub pipeline.
+The local candidate also includes stricter baseline reproduction (`21a0846`)
+and the expectation-only edit safeguards (`ac2f300`). The latter changes
+F-02 to a diagnosis. Keep the two sets of results separate.
+
+**Real repositories.** On youtube-dl/1, the public check reproduced
+`test/test_utils.py::TestUtil::test_match_str` and reported failed → passed
+with the upstream source fix. A skip edit on the same baseline was refused
+under SR-13. The candidate tree matched upstream, with the regression test
+already present on the failing baseline.
+
+Black/1 exposed an invalid tar header when the checkout contained a symlink
+to a file. The failed upload also left a container behind. Two unit regressions
+and a Docker test failed before the fix and passed afterwards. The archive
+preserves relative links inside the checkout, rejects links outside it and
+releases the container if setup fails. Black's docs links survived upload,
+including the valid link to `CONTRIBUTING.md`. The default install still
+failed during version discovery without Git metadata. Black remains unchecked.
+Keep Git credentials and metadata outside the sandbox.
+
+**Validation.** [GitHub CI on #112](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51036767189)
+passed 532 unit/server and 70 Docker tests with one skip. The dashboard
+dependency audit failed (Vite and parse5), blocking SEC-CI and ci-ok.
+On the separate local candidate with the archive fix, Linux unit, server
+and Docker suites reported 610 passed, one optional practice module skipped
+and one public GitHub fetch failure. The same fetch passed on retry without
+code changes. Ruff and mypy passed.
+
 ## Baseline · main `877ca53`
 
 **Ready for a supervised trial. Autonomous merge gating remains deferred.**
