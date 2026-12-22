@@ -56,6 +56,14 @@ A module-only entry, skipped-only cases and unrelated passes give insufficient
 evidence. Named tests still require their own passing result. Four regressions
 failed before the fix. All 11 focused unit and Docker checks passed after it.
 
+**Local validation of the collection fix (`befa1f6`).** The seven-case stub
+evaluation matched all diagnoses and outcomes. All four proposed repairs passed
+held-out tests, including F-01 and F-01b. Three cases declined as expected.
+Unit and server tests had 526 passes and six Windows skips. Docker integration
+had 70 passes and one optional practice module skipped at the default path.
+The stub evaluator used a local clone of the practice repository. Remote CI
+on `391408c` failed the pipeline and its dependent requirements check.
+
 **Acceptance check.** First show a regression test failing on `877ca53` for that skipped
 target. Then run the same cases through both `cidra check-pr` and `cidra verify`. Even
 with exit 0 from the test command, neither may verify if any target is skipped or absent,
