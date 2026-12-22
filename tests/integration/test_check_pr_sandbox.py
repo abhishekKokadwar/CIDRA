@@ -79,14 +79,28 @@ def test_each_pull_request_gets_the_right_verdict(repo, name, tmp_path, monkeypa
         assert "setup or fixtures" not in verdict
 
 
-def _check(repo, tmp_path, monkeypatch, base, head, install="pip install --quiet -r requirements.txt"):
+def _check(repo, tmp_path, monkeypatch, base, head, install="pip install --quiet -r requirements.txt", targets=None):
     monkeypatch.setattr(config, "WORKTREE_ROOT", str(tmp_path / "worktrees"))
     monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "output.txt"))
     monkeypatch.setattr(config, "INSTALL_COMMAND", install)  # read at import: setenv here would be ignored
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
-    code = cli.check_pr_run(argparse.Namespace(base=base, head=head, source=str(repo), target=None,
+    code = cli.check_pr_run(argparse.Namespace(base=base, head=head, source=str(repo), target=targets,
                                                out=str(tmp_path / "verdict.md")))
     return (tmp_path / "output.txt").read_text(), code, (tmp_path / "verdict.md").read_text(encoding="utf-8")
+
+
+def test_a_red_command_without_test_evidence_cannot_verify(repo, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "TEST_COMMAND", "python -c 'from calc import add; assert add(3, 1) == 4'")
+    output, code, verdict = _check(repo, tmp_path, monkeypatch, "main", "genuine")
+    assert (output, code) == ("verdict=not_reproduced\n", 1), verdict
+    assert "could not identify a failing test" in verdict
+
+
+def test_partial_reproduction_cannot_verify(repo, tmp_path, monkeypatch):
+    targets = ["test_calc.py::test_add", "test_calc.py::test_zero"]
+    output, code, verdict = _check(repo, tmp_path, monkeypatch, "main", "genuine", targets=targets)
+    assert (output, code) == ("verdict=not_reproduced\n", 1), verdict
+    assert "test_calc.py::test_zero did not fail" in verdict
 
 
 def test_a_base_that_does_not_fail_is_not_reproduced_and_claims_nothing(repo, tmp_path, monkeypatch):

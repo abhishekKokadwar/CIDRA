@@ -83,8 +83,14 @@ change for explicit human review.
 
 ### 2. P1 · Match the original failure
 
-**Queued.** `_targets` in `cidra/nodes/reproduce.py` accepts a partial match and falls
-back to exit status when no test is identified.
+**Fixed locally.** The Docker check verified a patch when only one of two
+requested failures reproduced. It also verified a command that changed from
+exit 1 to 0 without identifying a test. Both unit and integration regressions
+failed before their fixes. Reproduction now requires every named failure and
+the model-free gate declines an unidentified failure. A baseline pytest run
+can still supply its own failing IDs when the user supplies none.
+The unit, server and check-pr Docker suites passed 538 tests with six Windows
+skips. The full beta still needs the remaining pilot checks below.
 
 **Acceptance check.** Given CI failures A and B, reproduce A alone and then an unrelated
 nonzero exit. Neither may count as an exact reproduction. With no available failure

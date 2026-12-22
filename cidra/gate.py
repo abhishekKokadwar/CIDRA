@@ -71,6 +71,8 @@ def check(source: str, sha: str, diff: str, targets: list[str],
         state.update(reproduce_once(state))
         if not state.get("reproduced"):
             return Verdict(NOT_REPRODUCED, f"Not reproduced, so there is nothing to verify: {state.get('analysis_error')}", state)
+        if not state.get("target_tests"):
+            return Verdict(NOT_REPRODUCED, "CIDRA could not identify a failing test in the sandbox report or log.", state)
         session = session_for(run_id)
         if session is None:
             return Verdict(ERROR, "The sandbox session closed before the patch could be applied.", state)
