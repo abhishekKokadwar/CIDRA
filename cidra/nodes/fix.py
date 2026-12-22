@@ -417,9 +417,9 @@ def verify_fix(state: DebugState) -> dict:
             return {"verified": False, "verify_results": [*state.get("verify_results", []), *results]}
 
     verified_run = session.run("verify", sandbox_test_command(state))
-    after = junit.read(session)  # per-test results with the patch applied
+    after, report_error = junit.read_for_verification(session)
     results.append(verified_run)
-    verified, still_failing, regressions, note = judge_verification(state, verified_run, after)
+    verified, still_failing, regressions, note = judge_verification(state, verified_run, after, report_error)
 
     # Phase 11: cache a freshly verified fix (only on a genuine verify, and not
     # when the diff itself came from the cache — nothing new to learn). This is
@@ -443,28 +443,52 @@ def verify_fix(state: DebugState) -> dict:
     }
 
 
-def judge_verification(state: DebugState, run, report: dict[str, str] | None = None
+def judge_verification(state: DebugState, run, report: dict[str, str] | None = None, report_error: str | None = None
                        ) -> tuple[bool, list[str], list[str], str | None]:
     """(verified, still failing, regressions, why not) for the run after the patch.
 
-    Verified means the CI's failing tests no longer fail and nothing fails that
+    Known targets must have passing JUnit results and nothing may fail that
     did not fail before the patch. Tests that were already failing for another
     reason may stay red: they no longer make a real fix unverifiable, and they
     are reported. The failures come from the run's JUnit report, which lists
     every test, else from the log's FAILED lines (G-25). The run must complete
     normally (exit 0, or exit 1 with its failures); anything else proves nothing.
     """
-    # ponytail: a target test the patch stops collecting would read as passing;
-    # the audit gate refuses deleted tests, and G-22 covers edits to their setup.
     from cidra.nodes.reproduce import _same_test
 
+    targets = state.get("target_tests") or []
+    evidence_error = None
+    for target in targets:
+        if report is None:
+            evidence_error = report_error or "missing post-patch JUnit report"
+            break
+        # When both runs provide JUnit IDs, follow the baseline case itself.
+        # A different module with a matching suffix cannot stand in for it.
+        before_report = state.get("repro_junit") or {}
+        baseline = [name for name, value in before_report.items()
+                    if value in ("failed", "error") and _same_test(target, name)]
+        # A collection error disappears once pytest can run the module's cases.
+        if "::" not in target and baseline and all(before_report[name] == "error" for name in baseline):
+            for module in baseline:
+                cases = {value for name, value in report.items()
+                         if name.partition("::")[2] and name.startswith((module + "::", module + "."))}
+                if module in report or "passed" not in cases or cases - {"passed", "skipped"}:
+                    evidence_error = f"collection repair lacks passing test evidence for {target}"
+            continue
+        outcomes = ({report.get(name) for name in baseline} if baseline else
+                    {value for name, value in report.items() if _same_test(target, name)})
+        if "skipped" in outcomes:
+            return False, [], [], f"required test skipped after the patch: {target}"
+        if not outcomes or None in outcomes:
+            evidence_error = f"required test absent from post-patch JUnit report: {target}"
+        elif outcomes != {"passed"}:
+            evidence_error = f"required test did not pass after the patch: {target}"
     if run.passed:
-        return True, [], [], None
+        return evidence_error is None, [], [], evidence_error
     after = [] if run.timed_out or run.exit_code != 1 else junit.failures(report, run.stdout_tail + "\n" + run.stderr_tail)
     if not after:
         why = "timed out" if run.timed_out else f"exit {run.exit_code}"
         return False, [], [], f"the test run after the patch did not complete normally ({why})"
-    targets = state.get("target_tests") or []
     before = state.get("repro_failing_tests") or []
     still_red = [t for t in targets if any(_same_test(t, a) for a in after)]
     regressions = [a for a in after if not any(_same_test(a, b) for b in before)]
@@ -474,4 +498,4 @@ def judge_verification(state: DebugState, run, report: dict[str, str] | None = N
         return False, after, regressions, f"still failing after the patch: {', '.join(still_red[:5])}"
     if regressions:
         return False, after, regressions, f"the patch broke tests that passed before: {', '.join(regressions[:5])}"
-    return True, after, [], None
+    return evidence_error is None, after, [], evidence_error

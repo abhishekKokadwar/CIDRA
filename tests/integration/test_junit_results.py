@@ -40,6 +40,25 @@ def state(tmp_path: pathlib.Path):
     close_session("it-junit")
 
 
+def test_collection_repair_runs_cases_in_the_affected_module(tmp_path):
+    (tmp_path / "calc.py").write_text("def subtract(a, b):\n    return a - b\n")
+    (tmp_path / "test_calc.py").write_text("from calc import add\n\ndef test_add():\n    assert add(1, 2) == 3\n")
+    state = {"run_id": "it-collection", "source_dir": str(tmp_path),
+             "test_command": "python -m pytest -q", "ci_failing_tests": ["test_calc.py"]}
+    prepare_sandbox(state)
+    try:
+        before = reproduce_once(state)
+        assert before["reproduced"] and before["repro_junit"] == {"test_calc": "error"}
+        patch = ("--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n"
+                 "-def subtract(a, b):\n-    return a - b\n+def add(a, b):\n+    return a + b\n")
+        assert session_for("it-collection").apply_patch(patch).passed
+        after = verify_fix({**state, **before, "patch_applied": True})
+        assert after["verify_junit"] == {"test_calc::test_add": "passed"}
+        assert after["verified"], after["verify_note"]
+    finally:
+        close_session("it-collection")
+
+
 def test_each_tests_outcome_is_recorded_before_and_after_the_patch(state):
     before = reproduce_once(state)
     assert before["reproduced"], before.get("analysis_error")
@@ -88,6 +107,24 @@ def test_the_verdict_holds_when_the_log_tail_drops_the_target_and_the_regression
         assert not after["verified"] and after["regressions"] == ["tests.test_calc::test_sub"], after.get("verify_note")
     finally:
         close_session("it-junit-tail")
+
+
+def test_oversized_passing_report_cannot_verify(state):
+    from cidra.sandbox import limits
+
+    before = reproduce_once(state)
+    assert before["reproduced"] and before["repro_junit"]["tests.test_calc::test_add"] == "failed"
+    session = session_for(state["run_id"])
+    # Include captured stdout in pytest's real passing XML to exceed the 5 MB cap.
+    noisy_fix = FIX.replace("+1,2 @@", "+1,3 @@").replace(
+        "+    return a + b", "+    print('x' * 5000001)\n+    return a + b")
+    assert session.apply_patch(noisy_fix).passed
+    after = verify_fix({**state, **before, "patch_applied": True,
+                        "test_command": "python -m pytest -q -o junit_logging=system-out"})
+    assert after["verify_results"][-1].exit_code == 0
+    assert session.run("test", f"test $(wc -c < {limits.JUNIT}) -gt 5000000").passed
+    assert after["verified"] is False
+    assert after["verify_note"] == "missing post-patch JUnit report"
 
 
 def test_a_missing_or_oversized_report_reads_as_none(state):

@@ -412,7 +412,8 @@ class Session:
         )
 
     def read_file(self, path: str, max_bytes: int = 5_000_000) -> Optional[bytes]:
-        """A file from the container, whole, or None if absent or over `max_bytes`.
+        """Return the whole file (including b"" for an empty file).
+        Return None for a missing, non-regular or oversized file.
         Copied out as an archive, so the output-tail limit of run() does not apply."""
         try:
             stream, stat = self._box.get_archive(path)
