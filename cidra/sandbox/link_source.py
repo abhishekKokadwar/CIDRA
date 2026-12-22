@@ -14,6 +14,8 @@ Runs inside the install container (Session.install passes this file's source to
 `python -c`), so it uses the standard library only.
 """
 
+from __future__ import annotations
+
 import json
 import pathlib
 import shutil

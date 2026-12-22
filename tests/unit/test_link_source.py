@@ -5,6 +5,7 @@ tests/integration/test_patched_source_sandbox.py runs it in the real sandbox."""
 import json
 import os
 import pathlib
+import runpy
 
 import pytest
 
@@ -13,6 +14,12 @@ from cidra.sandbox import link_source
 pytestmark = [pytest.mark.req("M4-INSTALL"),
               pytest.mark.skipif(os.name == "nt", reason="symlinks need privileges on Windows; "
                                                          "the Linux unit job and the sandbox run these")]
+
+
+def test_installer_loads_without_subscriptable_builtin_lists(tmp_path):
+    # Python 3.7 and 3.8 can execute the script but cannot evaluate list[str].
+    script = runpy.run_path(link_source.__file__, init_globals={"list": object})
+    assert script["link"](str(tmp_path), str(tmp_path)) == []
 
 
 def _dist(site: pathlib.Path, name: str, url: str | None, files: dict[str, str]):

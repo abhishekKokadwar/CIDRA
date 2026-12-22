@@ -28,6 +28,13 @@ including the valid link to `CONTRIBUTING.md`. The default install still
 failed during version discovery without Git metadata. Black remains unchecked.
 Keep Git credentials and metadata outside the sandbox.
 
+**Legacy Python installers.** Running Black with an explicit local build
+version exposed a second blocker. The installer executed `list[str]` on
+Python 3.7 before it could link any sources. A unit test and an offline
+Docker install on Python 3.7.17 reproduced the error, then passed with
+annotation evaluation postponed. All 538 Linux unit and server tests,
+Ruff and mypy passed after the change.
+
 **Validation.** [GitHub CI on #112](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51036767189)
 passed 532 unit/server and 70 Docker tests with one skip. The dashboard
 dependency audit failed (Vite and parse5), blocking SEC-CI and ci-ok.
