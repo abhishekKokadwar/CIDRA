@@ -344,9 +344,12 @@ class Session:
             # Seed from the SESSION, not the host: after apply_patch the session
             # holds the patched manifest and the host copy is stale.
             installer.put_archive(limits.WORKDIR, self._workdir_tar())
+            # Snapshot flat and src/ names before the build can generate new files.
+            manifest = "/tmp/cidra-checkout"
+            snapshot = f"find . -maxdepth 2 -printf '%P\\0' > {manifest} || exit 1"
             code, out, err = _exec_with_timeout(
                 installer,
-                ["sh", "-c", f"{command} --target {limits.SITE}"],
+                ["sh", "-c", f"{snapshot}\n{command} --target {limits.SITE}"],
                 limits.TIMEOUTS["install"],
                 limits.WORKDIR,
             )
@@ -363,7 +366,7 @@ class Session:
             # to the checkout, so the tests import /work and a patch is what runs.
             link_code, linked, link_err = _exec_with_timeout(
                 installer,
-                ["python", "-c", _LINK_SOURCE, limits.SITE, limits.WORKDIR],
+                ["python", "-c", _LINK_SOURCE, limits.SITE, limits.WORKDIR, manifest],
                 60,
                 limits.WORKDIR,
             )

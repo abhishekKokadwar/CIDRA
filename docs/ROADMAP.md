@@ -25,7 +25,7 @@ and a Docker test failed before the fix and passed afterwards. The archive
 preserves relative links inside the checkout, rejects links outside it and
 releases the container if setup fails. Black's docs links survived upload,
 including the valid link to `CONTRIBUTING.md`. The default install still
-failed during version discovery without Git metadata. Black remains unchecked.
+failed during version discovery without Git metadata.
 Keep Git credentials and metadata outside the sandbox.
 
 **Legacy Python installers.** Running Black with an explicit local build
@@ -34,6 +34,23 @@ Python 3.7 before it could link any sources. A unit test and an offline
 Docker install on Python 3.7.17 reproduced the error, then passed with
 annotation evaluation postponed. All 538 Linux unit and server tests,
 Ruff and mypy passed after the change.
+
+**Generated modules.** With the declared daemon extra installed, Black
+still failed collection. The installer linked `_black_version.py` to a
+build output absent from the test checkout. A small package reproduced the
+missing import in Docker. The linker now uses a list of names recorded before
+installation, keeping generated top-level modules in site-packages. All 15
+linker and installation tests passed, covering flat and src/ packages in
+both check-pr and repair mode.
+
+**Black/1 with an explicit install.** On the baseline `84804a20dc6d` with
+the regression test already present, public `check-pr` returned verified
+for the upstream implementation. The single target
+`tests/test_black.py::BlackTestCase::test_works_in_mono_process_only_environment`
+went from failed to passed on Python 3.7. The command used
+`PIP_DEFAULT_TIMEOUT=90 SETUPTOOLS_SCM_PRETEND_VERSION=0+g84804a2 pip install --quiet .[d]`.
+The default install remains blocked. This focused check says nothing
+about the rest of Black's suite.
 
 **Validation.** [GitHub CI on #112](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51036767189)
 passed 532 unit/server and 70 Docker tests with one skip. The dashboard

@@ -17,6 +17,7 @@ Runs inside the install container (Session.install passes this file's source to
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import shutil
 import sys
@@ -24,7 +25,7 @@ import sys
 COMPILED = (".so", ".pyd")
 
 
-def link(site: str, work: str) -> list[str]:
+def link(site: str, work: str, checkout: set[str] | None = None) -> list[str]:
     """Replace the project's installed top-level names in `site` with links into `work`.
     Returns the names linked."""
     site_dir, work_dir = pathlib.Path(site), pathlib.Path(work)
@@ -40,7 +41,10 @@ def link(site: str, work: str) -> list[str]:
         tops = {line.split(",", 1)[0].split("/", 1)[0] for line in record.splitlines() if line.strip()}
         for top in sorted(tops):
             installed = site_dir / top
-            source = next((p for p in (work_dir / "src" / top, work_dir / top) if p.exists()), None)
+            # A build can write a module beside the source (e.g. _black_version.py).
+            # Only the installer has that file. Linking it would break the test container.
+            source = next((work_dir / name for name in (f"src/{top}", top)
+                           if (checkout is None or name in checkout) and (work_dir / name).exists()), None)
             if (source is None or not installed.exists() or installed.is_symlink()
                     or source.is_dir() != installed.is_dir()):
                 continue  # metadata, scripts, or a name that is not in the checkout
@@ -58,4 +62,5 @@ def link(site: str, work: str) -> list[str]:
 
 
 if __name__ == "__main__":
-    print(" ".join(link(sys.argv[1], sys.argv[2])))
+    names = pathlib.Path(sys.argv[3]).read_bytes().split(b"\0")
+    print(" ".join(link(sys.argv[1], sys.argv[2], {os.fsdecode(name) for name in names if name})))

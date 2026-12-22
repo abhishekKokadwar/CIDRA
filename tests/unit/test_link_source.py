@@ -42,6 +42,16 @@ def dirs(tmp_path):
     return site, work
 
 
+def test_generated_version_module_keeps_its_installed_copy(dirs):
+    site, work = dirs
+    (work / "calc.py").write_text("from _version import version")
+    (work / "_version.py").write_text("version = 'build'")
+    _dist(site, "calc", work.as_uri(), {"calc.py": "", "_version.py": "version = 'installed'"})
+    assert link_source.link(str(site), str(work), checkout={"calc.py"}) == ["calc.py"]
+    assert not (site / "_version.py").is_symlink()
+    assert (site / "_version.py").read_text() == "version = 'installed'"
+
+
 def test_the_projects_package_and_module_point_at_the_checkout(dirs):
     site, work = dirs
     (work / "calcpkg").mkdir()

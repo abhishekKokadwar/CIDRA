@@ -17,6 +17,22 @@ except Exception:  # noqa: BLE001 - no daemon, no image: nothing to test here
 pytestmark = pytest.mark.req("M4-INSTALL")
 
 
+def test_install_generated_module_is_available_alongside_checkout_source(tmp_path):
+    (tmp_path / "calc.py").write_text("from _version import version\n")
+    (tmp_path / "setup.py").write_text(
+        "from setuptools import setup\n"
+        "from pathlib import Path\n"
+        "Path('_version.py').write_text('version = 42')\n"
+        "setup(name='calc', version='1', py_modules=['calc', '_version'])\n"
+    )
+    with Session(tmp_path) as session:
+        result = session.install("pip install --quiet .")
+        assert result.passed, result.stderr_tail
+        check = session.run("test", "test ! -e _version.py && python -c 'import calc; assert calc.version == 42'")
+        assert check.passed, check.stderr_tail
+        assert "linked to the checkout: calc.py" in result.stdout_tail
+
+
 def test_install_helper_runs_on_python_37(tmp_path):
     (tmp_path / "requirements.txt").write_text("")
     with Session(tmp_path, python="3.7") as session:
