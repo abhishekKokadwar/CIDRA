@@ -1,5 +1,18 @@
 # CIDRA Roadmap
 
+## Dashboard audit checkpoint · 2026-12-22
+
+[CI on #112](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51036767189)
+failed SEC-CI because npm flagged Vite and parse5. Rechecking #113 locally
+with Vite 8.4.4 still flagged parse5. Updating parse5 to 8.1.1 and its
+entities dependency to 9.0.0 cleared the audit. Rebuilt the packaged
+dashboard to address the stale bundle reported on #113.
+
+On Linux with Node 22, npm ci and lint passed, npm audit reported zero
+vulnerabilities, and all eight component tests and eight Chromium tests
+passed. Two builds produced identical JS and CSS hashes. A remote CI
+run on these combined changes remains outstanding.
+
 **Written:** 2026-10-15 · **Revised:** 2026-11-01 · **Horizon:** 5 weeks, to 2026-12-06 · **Owner:** Abhishek Kokadwar
 
 This is the working plan. It replaces `PRODUCT_PLAN.md` for deciding what to build next; that
