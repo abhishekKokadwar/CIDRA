@@ -8,6 +8,17 @@ was reproduced, every required test passed after the fix, and no new regressions
 
 ## Local beta candidate
 
+**Clean Linux validation on 2026-12-22.** The archive of `182c214` passed
+539 unit/server tests and all 82 Docker integration tests with a fresh
+practice clone enabled. No tests skipped. Ruff and mypy passed. A clean
+venv outside the checkout loaded CIDRA from site-packages and passed all
+four installed check-pr cases from step 5 of `scripts/smoke_installed.sh`.
+The good patch showed failed → passed, the regression named test_zero,
+the green baseline did not reproduce and setup failure returned error.
+After replaying the commits onto #112 at `3a8d292`, the tree at `2a93961`
+matched the tested archive outside this roadmap. Hosted CI for the
+draft still needs the dashboard dependency updates from #114.
+
 The collection fix on #112 (`3a8d292`) passed the seven-case stub pipeline.
 The local candidate also includes stricter baseline reproduction (`21a0846`)
 and the expectation-only edit safeguards (`ac2f300`). The latter changes
