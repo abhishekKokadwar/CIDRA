@@ -111,6 +111,18 @@ evidence for each verdict and require zero false verifications across the added 
 | Autonomous merge gating | Deferred. The skipped-target result at `877ca53` violates the verification contract. | Before reconsidering, run in advisory mode and compare every verdict with human review on a fixed trial set. Require zero false approvals. |
 | Team features | Deferred. The three pilot repos exercised a single account. | Before scheduling team work, document a review task that two developers cannot complete with the solo workflow. |
 
+## Dashboard audit checkpoint · 2026-12-22
+
+[CI on #112](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51036767189)
+failed SEC-CI because npm flagged Vite and parse5. Rechecking #113 locally
+with Vite 8.4.4 still flagged parse5. Updating parse5 to 8.1.1 and its
+entities dependency to 9.0.0 cleared the audit. Rebuilt the packaged
+dashboard to address the stale bundle reported on #113.
+
+On Linux with Node 22, npm ci and lint passed, npm audit reported zero
+vulnerabilities, and all eight component tests and eight Chromium tests
+passed. Two builds produced identical JS and CSS hashes. [PR #114](https://github.com/abhishekKokadwar/CIDRA/pull/114) passed CI and landed as `596b161`.
+
 <details>
 <summary>Historical plan through December 6, 2026 · superseded milestones and priorities</summary>
 
