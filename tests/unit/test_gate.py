@@ -37,6 +37,12 @@ def test_a_refused_diff_is_a_verdict_with_its_reasons_and_never_runs(repo, monke
     assert "test_calc.py" in text and verdict.reason in text.replace("\n- ", "; ")
 
 
+def test_regression_headline_does_not_claim_the_target_still_fails():
+    verdict = gate.Verdict(gate.NOT_VERIFIED, "test_zero now fails", {"regressions": ["test_zero"]})
+    assert "introduced a new failure" in verdict.markdown().splitlines()[0]
+    assert "does not fix the failure" not in verdict.markdown()
+
+
 def test_exit_status_alone_cannot_identify_a_failure(repo, monkeypatch):
     from cidra.nodes import reproduce
 

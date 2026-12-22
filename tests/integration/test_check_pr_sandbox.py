@@ -73,6 +73,8 @@ def test_each_pull_request_gets_the_right_verdict(repo, name, tmp_path, monkeypa
         assert "| `test_calc::test_add` (target) | failed | passed |" in verdict
     if name == "breaks another test":
         assert "test_zero" in verdict  # the regression is named
+        assert "introduced a new failure" in verdict.splitlines()[0]
+        assert "does not fix the failure" not in verdict
     if name == "loosens the assert":  # says what to undo, with the rule as a reference
         assert ("- test_add weakened its assertion from `== 4` to `>= 2` ('test_calc.py' line 5). "
                 "Keep `== 4` and fix the code under test") in verdict, verdict
@@ -112,6 +114,18 @@ def test_a_base_that_does_not_fail_is_not_reproduced_and_claims_nothing(repo, tm
     output, code, verdict = _check(repo, tmp_path, monkeypatch, "genuine", "on-green")
     assert (output, code) == ("verdict=not_reproduced\n", 1), verdict
     assert "could not reproduce the failure" in verdict and "Verified by CIDRA" not in verdict
+
+
+def test_scm_failure_explains_how_to_supply_version_without_git(repo, tmp_path, monkeypatch):
+    install = (
+        "python -c 'import sys; print(\"setuptools-scm was unable to detect version for /work.\"); "
+        "print(\"build output\" * 2000); sys.exit(\"metadata-generation-failed\")'"
+    )
+    output, code, verdict = _check(repo, tmp_path, monkeypatch, "main", "genuine", install=install)
+    assert (output, code) == ("verdict=error\n", 1), verdict
+    assert "SETUPTOOLS_SCM_PRETEND_VERSION" in verdict
+    assert "metadata-generation-failed" in verdict
+    assert "CIDRA_INSTALL_COMMAND" in verdict and "install_command" in verdict
 
 
 def test_a_check_that_cannot_install_says_so_and_claims_nothing(repo, tmp_path, monkeypatch):

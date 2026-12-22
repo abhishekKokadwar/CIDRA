@@ -16,7 +16,7 @@ _HEADLINES = {
     VERIFIED: "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, "
               "and no test that passed now fails.",
     REFUSED: "⛔ **Refused by CIDRA's audit gate**: this diff was not run.",
-    NOT_VERIFIED: "❌ **Not verified by CIDRA**: the diff applies, but the tests say it does not fix the failure.",
+    NOT_VERIFIED: "❌ **Not verified by CIDRA**",
     NOT_REPRODUCED: "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.",
     ERROR: "⚠️ **Not checked**: CIDRA could not run the check.",
 }
@@ -36,6 +36,8 @@ class Verdict:
         """A PR comment or job summary: the verdict, why, and the evidence block."""
         from cidra.evidence import render
         lines = [_HEADLINES[self.outcome]]
+        if self.outcome == NOT_VERIFIED and self.state.get("regressions"):
+            lines[0] += " — the patch introduced a new failure."
         if self.outcome == REFUSED:
             lines += ["", *(f"- {r}" for r in self.state.get("patch_audit_reasons") or [])]
         elif self.reason and not self.verified:
