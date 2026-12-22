@@ -88,3 +88,14 @@ def test_the_readme_install_has_the_commands_it_documents_and_gives_a_verdict(tm
     assert run.returncode == 0, run.stdout[-3000:] + run.stderr[-3000:]
     assert (tmp_path / "output.txt").read_text() == "verdict=verified\n"
     assert "| `test_calc::test_add` (target) | failed | passed |" in run.stdout  # reproduced, then fixed
+
+    # Replay the local example exactly as documented, without invoking a shell.
+    diff, redirect, filename = commands["git diff"].partition(" > ")
+    assert redirect and filename == "fix.diff"
+    with (repo / filename).open("wb") as patch:
+        subprocess.run(shlex.split(diff), cwd=repo, env=env, stdout=patch, check=True)
+    verify = shlex.split(commands["cidra verify"])
+    replay = subprocess.run([cidra, *verify[1:]], cwd=repo, env=env, capture_output=True, text=True,
+                            encoding="utf-8", errors="replace", timeout=900)
+    assert replay.returncode == 0, replay.stdout[-3000:] + replay.stderr[-3000:]
+    assert "| `test_calc::test_add` (target) | failed | passed |" in replay.stdout

@@ -40,7 +40,7 @@
 
 A developer opens a pull request that claims to fix a failing test. CIDRA reproduces the failure on the base commit, checks the patch, and reruns the tests in isolation. The pull request gets a verdict with the evidence and a command to reproduce it. No model key is needed.
 
-It works on Python repositories tested with pytest, with dependencies in `requirements.txt` or `pyproject.toml`.
+Use this supervised beta on Python repositories tested with pytest. Start with an advisory check and have a reviewer read the evidence before merging.
 
 ### 1. Add the check to your pull requests
 
@@ -60,35 +60,35 @@ jobs:
         with:
           fetch-depth: 0         # the base commit is needed too
           persist-credentials: false
-      - uses: abhishekKokadwar/CIDRA@ec898fcaa6dafe20df3956bd7da674310ff04f97   # pinned: check-pr is not in a release yet
+      - uses: abhishekKokadwar/CIDRA@77bbf2a8ae91e936165426b2c191541c7d6dc916   # supervised beta
         with:
           mode: check-pr
 ```
 
-Open a pull request whose base has a failing test. The verdict is posted as a comment on the pull request, updated on each push, and in the job summary. The job fails unless the fix is verified, so you can make it a required check.
+Open a pull request whose base has a failing test. CIDRA updates its comment on each push and writes the verdict to the job summary. The job fails unless the fix verifies. A PR against a green base is expected to fail this check, so leave it optional for general development.
 
-If your tests need more than the default install and `pytest -q`, set `install_command` and `test_command` ([details](#install-and-test-commands)). For a `src/` layout, for example: `test_command: "PYTHONPATH=src pytest -q 2>&1"`.
+CIDRA installs from `requirements.txt` or the Python package and runs `pytest -q`. If your CI uses a different setup, set [`install_command` and `test_command`](#install-and-test-commands) under `with`. Use one pip install command. CIDRA supplies `--target` and runs tests without network access.
 
 ### 2. Read the verdict
 
 | Verdict | What it means |
 |---|---|
-| ✅ **Verified by CIDRA** | The failure was reproduced on the base commit, the diff passed the audit, the tests that failed now pass, and no test that passed now fails. |
-| ⛔ **Refused by CIDRA's audit gate** | The diff weakens a failing test or silences an error, so it was not run. The comment lists why. |
-| ❌ **Not verified by CIDRA** | The diff ran, but a failing test still fails, another test broke (it is named), the diff does not apply, or the pull request changes nothing. |
-| ⚠️ **Not checked**: could not reproduce the failure | The base commit's tests pass in the sandbox, so there is nothing to verify against. |
+| ✅ **Verified by CIDRA** | The diff passed the audit, CIDRA reproduced each target on the base, and the patch resolved those failures without introducing a new one in the checks run. |
+| ⛔ **Refused by CIDRA's audit gate** | CIDRA stopped before running the diff. Read the named rule and edit. For example, restore a weakened assertion and fix the implementation. |
+| ❌ **Not verified by CIDRA** | Check the named test and its before/after row. A target may still fail, be skipped or be absent from JUnit. A new failure, insufficient evidence, an empty diff or a patch that cannot apply also blocks verification. |
+| ⚠️ **Not checked**: could not reproduce the failure | Check the base SHA, pytest selection and environment. CIDRA could not identify the failure or reproduce every requested target. |
 | ⚠️ **Not checked**: could not run the check | The sandbox could not be set up, for example because the install failed. The comment shows the error. |
 
-**What "verified" means, and what it does not.** Verified means the failure was reproduced and the patch passed the available tests without introducing new failures. It does not guarantee the fix is correct beyond what your tests check.
+**What "verified" means, and what it does not.** By default, every failure on the base is a target. When you name specific targets, unrelated pre-existing failures can remain. A verified verdict does not guarantee the fix is correct beyond what your tests check.
 
-Each verdict has an **Evidence** block: the commit, the sandbox image, the install and test commands, and every test before and after the patch.
+Expand **Evidence** to inspect the commit, sandbox image, commands and available test results. Look for **failed → passed** on each named target and check for regressions. For a module collection error, look for passing cases from that module after the patch. A focused run covers only the selected tests.
 
 ### 3. Rerun or investigate a verdict locally
 
-You need Docker. Install the same commit of CIDRA the workflow above pins, and build its sandbox image once. `check-pr` is not in a PyPI release yet: `pip install cidra` gets 0.3.1, which does not have it.
+Use Git, Docker and a fresh Python 3.11 virtual environment outside the CIDRA checkout. Activate it, install the same commit the Action pins and build its sandbox image. The PyPI 0.3.1 release lacks `check-pr`.
 
 ```bash
-pip install "cidra @ git+https://github.com/abhishekKokadwar/CIDRA@ec898fcaa6dafe20df3956bd7da674310ff04f97"
+pip install "cidra @ git+https://github.com/abhishekKokadwar/CIDRA@77bbf2a8ae91e936165426b2c191541c7d6dc916"
 docker build -t cidra-sandbox:base "$(python -c 'import cidra, os; print(os.path.join(os.path.dirname(cidra.__file__), "sandbox"))')"
 ```
 
@@ -98,16 +98,20 @@ Then, in your repository, check a branch against the failing commit the same way
 cidra check-pr --base main --head my-fix-branch
 ```
 
-Or rerun one pull request's verdict with the command from its Evidence block:
+Replace the branch names with your local refs. To require a particular failure, append `--target tests/test_calc.py::test_add` using your pytest node ID. Repeat `--target` for each required failure. Each must fail on the base and pass after the patch.
+
+To replay a PR verdict, save its diff with `gh pr diff 42 > fix.diff` (replace 42 with the PR number). Run the exact `cidra verify` command from **Evidence** at the repository root. Review the install and test commands first. For a local branch with a failing `main` and a test named `test_add` in `test_calc.py`, the equivalent steps are
 
 ```bash
-gh pr diff <number> > fix.diff
-cidra verify --sha <failing commit> --patch fix.diff --target tests/test_calc.py::test_add
+git diff main...my-fix-branch > fix.diff
+cidra verify --sha main --patch fix.diff --target test_calc.py::test_add
 ```
 
-The pull request's code runs only in CIDRA's sandbox, with no network and no secrets; the step that runs the check gets no token at all. A pull request from a fork gets a read-only token, so its verdict appears only in the job summary.
+Dependency installation runs in a separate container with network access. The test container runs offline. Keep credentials out of install and test commands because they appear in the evidence. For fork PRs, read the job summary if the read-only token prevents comments.
 
-CIDRA can also write the fix for a failed CI run, with your own model key: see [GitHub Actions Integration](#5-github-actions-integration).
+If installation fails, compare the recorded command with your CI setup. Locally, set `CIDRA_INSTALL_COMMAND` and `CIDRA_TEST_COMMAND` before running `check-pr`. For example, a project with a `test` extra can use `export CIDRA_INSTALL_COMMAND="pip install --quiet '.[test]'"`.
+
+The sandbox excludes `.git`. If setuptools-scm cannot determine the version, supply the known version when the project supports it. For version 1.2.3, use `SETUPTOOLS_SCM_PRETEND_VERSION=1.2.3 pip install --quiet .` as the install command. Keep the project's required extras and avoid guessing a version if it affects behavior.
 
 ---
 

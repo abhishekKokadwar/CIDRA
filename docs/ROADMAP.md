@@ -6,6 +6,64 @@ CIDRA safely diagnoses and repairs CI failures. Start with one solo developer wh
 each proposed repair. Call it **verified** only when the evidence shows the original failure
 was reproduced, every required test passed after the fix, and no new regressions were detected.
 
+## Supervised beta · 2026-12-22
+
+Use `77bbf2a8ae91e936165426b2c191541c7d6dc916` for the [Action and CLI](../README.md#quick-start).
+Keep the check advisory and review each diff, target and regression by hand.
+This is the merged tree of [#115](https://github.com/abhishekKokadwar/CIDRA/pull/115),
+including #112 and #114. The [aligned PR run](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51056667132)
+passed all required checks. The [post-merge run](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51057712306)
+also passed, including 76 Docker tests with the optional practice module
+skipped. A clean Linux archive of the merged commit passed Ruff, mypy,
+539 unit/server tests and all 82 Docker integration tests with the practice
+clone enabled (no skips). The model-free evaluation matched 7/7 diagnoses,
+3/3 fixes and 4/4 declines. All three fixes passed held-out tests. Model cost was zero.
+
+**Installed CLI replay.** The README install in a fresh Python 3.11 venv resolved
+to the full SHA above. Both the branch check and diff replay showed the target
+failed before and passed after. Each row below used the pilot PR's actual
+base and head, with the failing test present on the base. These were local
+CLI runs against cloned Git objects. No pilot PR was changed.
+
+| Repository | Base | PR #1 | PR #2 |
+| --- | --- | --- | --- |
+| textstats | `530e9d2` | `07d00ef` verified | `6e408d2` refused weakening `== 2` to `>= 2` (SR-13) |
+| pricing | `28fab88` | `e3e3e90` verified | `ace7f5c` fixed the target but broke `test_total_of_single_items` |
+| workdays | `8a7633c` | `bfc454b` verified | `d223344` left `test_skips_the_weekend` failing |
+
+All three verified rows showed failed → passed. No negative case verified.
+The same installed CLI also reproduced and verified the upstream source
+fixes for youtube-dl/1 and Black/1 against their regression tests, and
+refused a skip edit on youtube-dl. Black used the explicit version and
+daemon extra described in the validation history. These focused runs
+cover only the named tests.
+To repeat the suite, point `CIDRA_PRACTICE_REPO` at a full clone of
+[`cidra-practice`](https://github.com/helpmecode69/cidra-practice) with remote
+branches, then run these commands with the sandbox image and dev dependencies installed.
+
+```bash
+python -m pytest -q tests/unit tests/server
+python -m pytest -q tests/integration
+python eval/measure.py --stub --check --out worktrees/beta.json
+```
+
+**Follow-up.** The pinned version's headline could misdescribe a new failure
+when the target passed. Its install error also hid setuptools-scm's missing
+version behind pip output. Two unit and two Docker checks reproduced these
+issues and passed after the message changes. The follow-up passed 541 unit
+and server tests, 11 check-pr Docker tests and the installed quickstart.
+Black's default install still fails safely. A repeat with the updated CLI
+showed the version guidance. Supply a known version and the required extras
+explicitly. No setup retry changes the project's version or exposes Git metadata.
+
+**Next trial.** Collect reviewed verdicts on new repositories, especially those
+whose build generates package files. Record setup failures separately and
+keep autonomous gating deferred. The pilot does not measure correctness
+outside the selected tests.
+
+<details>
+<summary>Validation history and earlier blockers</summary>
+
 ## Supervised beta candidate
 
 **Alignment on 2026-12-22.** #114 landed as `596b161` and #112 passed
@@ -128,7 +186,7 @@ after the sandbox fix in `ec898fc`, before the README and refusal changes in `d0
 `877ca53`. Green CI still leaves the proof gaps below. Real-model repair reliability and
 live webhook operation remain unverified.
 
-## NOW · P0 · Require proof that each target passed
+## Completed in #112 · Require proof that each target passed
 
 **Implemented and tested locally.** At `877ca53`, `judge_verification` in `cidra/nodes/fix.py` accepts exit 0
 immediately. The audit reproduced a false verification with a previously failing target
@@ -188,7 +246,7 @@ with exit 0 from the test command, neither may verify if any target is skipped o
 or if results are missing or unreadable. A genuine fix must still verify with each target
 recorded as failed before and passed after, with no new failures.
 
-## NEXT · In order
+## Completed in #115 · Verification safeguards
 
 ### 1. P0 · Protect expected behavior
 
@@ -232,7 +290,7 @@ identity, report uncertainty. With both A and B reproduced, show both in the evi
 
 ### 3. Recheck beta readiness
 
-**Queued · unverified on the future candidate.** The December 8 pilot evidence is in
+**Replayed on the installed candidate above.** The December 8 pilot evidence is in
 [textstats](https://github.com/abhishekKokadwar/cidra-pilot-textstats/pulls),
 [pricing](https://github.com/abhishekKokadwar/cidra-pilot-pricing/pulls) and
 [workdays](https://github.com/abhishekKokadwar/cidra-pilot-workdays/pulls), PRs #1 and #2 each.
@@ -241,6 +299,8 @@ identity, report uncertainty. With both A and B reproduced, show both in the evi
 all six PRs plus every negative case above. Require three genuine fixes verified, one
 weakened assertion refused, one named regression and one still-failing target. Check the
 evidence for each verdict and require zero false verifications across the added cases.
+
+</details>
 
 ## LATER
 

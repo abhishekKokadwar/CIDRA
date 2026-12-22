@@ -56,6 +56,9 @@ def test_the_quick_start_shows_every_verdict_the_check_can_give():
         if why := re.search(r"could not [a-z ]+", headline):  # the two kinds of "Not checked"
             assert why.group(0) in text, outcome
     assert "does not guarantee the fix is correct beyond what your tests check" in text
+    assert "unrelated pre-existing failures can remain" in text
+    assert "failed → passed" in text
+    assert "SETUPTOOLS_SCM_PRETEND_VERSION" in text
 
 
 def test_the_quick_starts_local_commands_are_ones_cidra_accepts(monkeypatch):
@@ -71,6 +74,10 @@ def test_the_quick_starts_local_commands_are_ones_cidra_accepts(monkeypatch):
             cli.main()
         assert exit.value.code == 0, command  # argparse exits 2 on a flag it does not know
     assert len(seen) == len(commands)
+    check, verify = seen
+    assert verify.sha == check.base
+    assert verify.patch == "fix.diff" and verify.target == ["test_calc.py::test_add"]
+    assert f"git diff {check.base}...{check.head} > {verify.patch}" in text
 
 
 def test_the_repair_workflow_passes_only_inputs_the_action_has():
