@@ -51,11 +51,11 @@ _same_test = junit.same_test
 
 
 def _targets(state: DebugState, sandbox_failed: list[str]) -> tuple[list[str], str, str | None]:
-    """Which of the failures the CI saw also fail here: (targets, evidence, reason if none).
+    """Require every identified CI failure to reproduce in the sandbox.
 
     The CI log's own failing tests decide, read without the model. Only when the
-    log names none does the diagnosis's failing_test stand in; with neither, a red
-    run is all there is, and the evidence says so.
+    log names none does the diagnosis's failing_test stand in. With neither,
+    the gate checks whether the sandbox identified a failing test.
     """
     ci = state.get("ci_failing_tests") or []
     analysis = state.get("analysis")
@@ -63,12 +63,12 @@ def _targets(state: DebugState, sandbox_failed: list[str]) -> tuple[list[str], s
     expected, evidence = (ci, "ci_log") if ci else (([claimed], "diagnosis") if claimed else ([], "exit_code"))
     if not expected:
         return sandbox_failed, evidence, None
-    targets = [t for t in expected if any(_same_test(t, s) for s in sandbox_failed)]
-    if targets:
-        return targets, evidence, None
-    reason = f"not the CI failure: {', '.join(expected[:5])} did not fail in the sandbox"
+    missing = [t for t in expected if not any(_same_test(t, s) for s in sandbox_failed)]
+    if not missing:
+        return expected, evidence, None
+    reason = f"{', '.join(missing[:5])} did not fail in the sandbox"
     if sandbox_failed:
-        reason += f"; {', '.join(sandbox_failed[:5])} failed instead"
+        reason += f". Observed failures: {', '.join(sandbox_failed[:5])}"
     return [], evidence, reason
 
 

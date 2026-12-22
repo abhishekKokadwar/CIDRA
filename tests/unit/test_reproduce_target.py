@@ -76,6 +76,15 @@ def test_the_ci_failure_among_others_is_a_reproduction(monkeypatch):
     assert out["target_tests"] == ["tests/a.py::target"] and out["repro_evidence"] == "ci_log"
 
 
+def test_all_requested_failures_must_reproduce(monkeypatch):
+    targets = ["tests/a.py::test_a", "tests/b.py::test_b"]
+    partial = _reproduce(monkeypatch, _red(targets[0]), ci_failing_tests=targets)
+    assert not partial["reproduced"]
+    assert targets[1] in partial["analysis_error"]
+    complete = _reproduce(monkeypatch, _red(*targets), ci_failing_tests=targets)
+    assert complete["reproduced"] and complete["target_tests"] == targets
+
+
 def test_a_different_rootdir_prefix_still_matches(monkeypatch):
     out = _reproduce(monkeypatch, _red("pkg/tests/a.py::target"), ci_failing_tests=["tests/a.py::target"])
     assert out["reproduced"] is True

@@ -6,6 +6,118 @@ CIDRA safely diagnoses and repairs CI failures. Start with one solo developer wh
 each proposed repair. Call it **verified** only when the evidence shows the original failure
 was reproduced, every required test passed after the fix, and no new regressions were detected.
 
+## Supervised beta candidate
+
+**Alignment on 2026-12-22.** #114 landed as `596b161` and #112 passed
+[CI](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51055310800)
+with the audit fix before landing as `b8ee3ac`. The aligned #115 keeps
+the exact verifier and test files from `4886e64`. On that draft head,
+539 unit/server and 82 Docker tests passed locally with no skips.
+The [hosted run](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51052166264)
+passed all seven stub cases with three valid held-out fixes. Its only
+failed requirement was the dependency audit addressed by #114.
+
+From a fresh install of `4886e64` outside the checkout, both Black/1 and
+youtube-dl/1 verified against their upstream fixes. Replaying each printed
+`cidra verify` command with the same diff reproduced failed → passed.
+The youtube-dl skip control was refused. Black still needs the explicit
+install described below.
+
+**Clean Linux validation on 2026-12-22.** The archive of `182c214` passed
+539 unit/server tests and all 82 Docker integration tests with a fresh
+practice clone enabled. No tests skipped. Ruff and mypy passed. A clean
+venv outside the checkout loaded CIDRA from site-packages and passed all
+four installed check-pr cases from step 5 of `scripts/smoke_installed.sh`.
+The good patch showed failed → passed, the regression named test_zero,
+the green baseline did not reproduce and setup failure returned error.
+After replaying the commits onto #112 at `3a8d292`, the tree at `2a93961`
+matched the tested archive outside this roadmap.
+
+The collection fix on #112 (`3a8d292`) passed the seven-case stub pipeline.
+The local candidate also includes stricter baseline reproduction (`21a0846`)
+and the expectation-only edit safeguards (`ac2f300`). The latter changes
+F-02 to a diagnosis. Keep the two sets of results separate.
+
+**Real repositories.** On youtube-dl/1, the public check reproduced
+`test/test_utils.py::TestUtil::test_match_str` and reported failed → passed
+with the upstream source fix. A skip edit on the same baseline was refused
+under SR-13. The candidate tree matched upstream, with the regression test
+already present on the failing baseline.
+
+Black/1 exposed an invalid tar header when the checkout contained a symlink
+to a file. The failed upload also left a container behind. Two unit regressions
+and a Docker test failed before the fix and passed afterwards. The archive
+preserves relative links inside the checkout, rejects links outside it and
+releases the container if setup fails. Black's docs links survived upload,
+including the valid link to `CONTRIBUTING.md`. The default install still
+failed during version discovery without Git metadata.
+Keep Git credentials and metadata outside the sandbox.
+
+**Legacy Python installers.** Running Black with an explicit local build
+version exposed a second blocker. The installer executed `list[str]` on
+Python 3.7 before it could link any sources. A unit test and an offline
+Docker install on Python 3.7.17 reproduced the error, then passed with
+annotation evaluation postponed. All 538 Linux unit and server tests,
+Ruff and mypy passed after the change.
+
+**Generated modules.** With the declared daemon extra installed, Black
+still failed collection. The installer linked `_black_version.py` to a
+build output absent from the test checkout. A small package reproduced the
+missing import in Docker. The linker now uses a list of names recorded before
+installation, keeping generated top-level modules in site-packages. All 15
+linker and installation tests passed, covering flat and src/ packages in
+both check-pr and repair mode.
+
+**Black/1 with an explicit install.** On the baseline `84804a20dc6d` with
+the regression test already present, public `check-pr` returned verified
+for the upstream implementation. The single target
+`tests/test_black.py::BlackTestCase::test_works_in_mono_process_only_environment`
+went from failed to passed on Python 3.7. The command used
+`PIP_DEFAULT_TIMEOUT=90 SETUPTOOLS_SCM_PRETEND_VERSION=0+g84804a2 pip install --quiet .[d]`.
+The default install remains blocked. This focused check says nothing
+about the rest of Black's suite.
+
+**Validation.** [GitHub CI on #112](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51036767189)
+passed 532 unit/server and 70 Docker tests with one skip. The dashboard
+dependency audit failed (Vite and parse5), blocking SEC-CI and ci-ok.
+On the separate local candidate with the archive fix, Linux unit, server
+and Docker suites reported 610 passed, one optional practice module skipped
+and one public GitHub fetch failure. The same fetch passed on retry without
+code changes. Ruff and mypy passed.
+
+**Practice repository.** Enabling the optional graph suite exposed four
+failures in five scenario tests. The harness checked out branches but sent
+the graph a placeholder remote commit and mocked an obsolete diff field.
+It now supplies the local clone, each fixture's pinned GitHub SHA and a
+typed patch in dry-run mode. All five scenarios passed on the local clone,
+including the three-attempt limit.
+
+On `d76bc81`, 539 Linux unit/server tests and 76 Docker tests passed,
+with the optional practice module skipped. With the clone enabled on
+`481454f`, all 539 unit/server tests passed and Docker reported 81 passes
+and one failure. The cleanup assertion counted a container stopped five
+days before this run. The harness now checks for new sandbox IDs after
+every scenario, including failed runs. A real Docker control detected
+both a running and a stopped sandbox and confirmed removal at session
+exit, without touching the pre-existing container.
+
+On `d0df8aa` the cleanup test passed. The full run had 539 unit/server
+passes and 81 Docker passes, with one failure in the random F-04 scenario.
+Five independent coin flips can agree by chance. The integration test now
+alternates random seeds in pytest before the practice race test runs.
+The focused Docker check observed exit codes 1, 0, 1, 0, 1, detected
+flakiness and attempted no repair. The stub evaluation remains unseeded.
+
+[Dashboard PR #114](https://github.com/abhishekKokadwar/CIDRA/pull/114)
+passed GitHub CI at `eb7dedf`, including the dependency audit, frontend,
+Chromium and requirements jobs. It is separate from #112 and this candidate.
+
+The combined local stub evaluation matched all seven expected diagnoses
+and outcomes with zero model spend. Three fixes verified and four cases
+declined, including the F-02 expectation edit. The first run validated
+held-out evidence for two fixes and excluded F-01b. A separate F-01b
+replay after the installer fixes passed with valid held-out evidence.
+
 ## Baseline · main `877ca53`
 
 **Ready for a supervised trial. Autonomous merge gating remains deferred.**
@@ -64,6 +176,12 @@ had 70 passes and one optional practice module skipped at the default path.
 The stub evaluator used a local clone of the practice repository. Remote CI
 on `391408c` failed the pipeline and its dependent requirements check.
 
+**Full local run on `391408c` (clean worktree).** Unit and server suites passed 516
+tests with 6 Windows skips (one Linux Bash check and five symlink checks). Docker
+integration passed 69 tests, including the size-limit and genuine-fix controls.
+The practice repository was unavailable, so pytest skipped `test_pipeline.py`.
+Both suites exited 0.
+
 **Acceptance check.** First show a regression test failing on `877ca53` for that skipped
 target. Then run the same cases through both `cidra check-pr` and `cidra verify`. Even
 with exit 0 from the test command, neither may verify if any target is skipped or absent,
@@ -74,17 +192,39 @@ recorded as failed before and passed after, with no new failures.
 
 ### 1. P0 · Protect expected behavior
 
-**Queued.** `tests/unit/test_audit_test_edits.py` explicitly allows expected-value edits.
-The audit confirmed that `audit_diff` accepts changing `== 4` to `== 0`.
+**Reproduced on `391408c`.** The spec requires `add(1, 1) == 2`, but the implementation
+returned 3. Changing only the expectation to 3 made model-free `cidra check-pr` exit 0
+with “Verified by CIDRA” and a failed → passed row for `test_calc::test_add`.
+The shared audit returned `ok=True` with no reasons.
 
-**Acceptance check.** Submit only that expectation change against failing code. Even if
-the suite turns green, CIDRA must withhold verification and flag any intentional behavior
-change for explicit human review.
+**Local fix.** SR-13 now refuses a test-only change to the expected result and names
+the test and both values. Changing the expected result alone needs human review.
+Mixed source and test edits retain their existing policy. Both Docker CLI cases and
+37 audit tests passed. On the same failing base, fixing only the implementation still
+verified with `test_add` failed → passed. Practice case F-02 now expects diagnosis only.
+The installed Action smoke check uses F-02b for its implementation fix.
+
+**Validation on `a0516d8`.** Unit and server suites passed 517 tests with six
+Windows skips (Bash and symlinks). The full Docker command passed 70 tests and
+skipped `test_pipeline.py` because the default practice path was missing. Both
+commands exited 0. The stubbed evaluation declined F-02 at audit and verified F-02b,
+which passed held-out tests. A temporary cache write failed during that evaluation.
+
+**Separate practice run.** With `CIDRA_PRACTICE_REPO` pointing to an isolated
+clone, `test_pipeline.py` had two passes and four failures on both `391408c` and
+`a0516d8` (missing dependency, flaky test, unknown category and unappliable patch).
+Its helper omits `source_dir`, so checkout uses the placeholder repository `x/y`.
 
 ### 2. P1 · Match the original failure
 
-**Queued.** `_targets` in `cidra/nodes/reproduce.py` accepts a partial match and falls
-back to exit status when no test is identified.
+**Fixed locally.** The Docker check verified a patch when only one of two
+requested failures reproduced. It also verified a command that changed from
+exit 1 to 0 without identifying a test. Both unit and integration regressions
+failed before their fixes. Reproduction now requires every named failure and
+the model-free gate declines an unidentified failure. A baseline pytest run
+can still supply its own failing IDs when the user supplies none.
+The unit, server and check-pr Docker suites passed 538 tests with six Windows
+skips. The full beta still needs the remaining pilot checks below.
 
 **Acceptance check.** Given CI failures A and B, reproduce A alone and then an unrelated
 nonzero exit. Neither may count as an exact reproduction. With no available failure

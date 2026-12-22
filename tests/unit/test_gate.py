@@ -37,6 +37,18 @@ def test_a_refused_diff_is_a_verdict_with_its_reasons_and_never_runs(repo, monke
     assert "test_calc.py" in text and verdict.reason in text.replace("\n- ", "; ")
 
 
+def test_exit_status_alone_cannot_identify_a_failure(repo, monkeypatch):
+    from cidra.nodes import reproduce
+
+    monkeypatch.setattr(environment, "prepare_sandbox", lambda state: {})
+    monkeypatch.setattr(environment, "install_deps", lambda state: {})
+    monkeypatch.setattr(reproduce, "reproduce_once", lambda state: {"reproduced": True, "target_tests": []})
+    diff = "--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n"
+    verdict = gate.check(str(repo), "HEAD", diff, [])
+    assert verdict.outcome == gate.NOT_REPRODUCED
+    assert "could not identify a failing test" in verdict.reason
+
+
 def test_a_check_that_could_not_run_says_so_and_claims_nothing(repo, monkeypatch):
     monkeypatch.setattr(environment, "prepare_sandbox", lambda state: {"env_ready": False, "analysis_error": "no Docker"})
     honest = "--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n"
