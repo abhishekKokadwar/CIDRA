@@ -443,6 +443,22 @@ npx playwright install chromium && npm run e2e
 - **Dashboard components (`dashboard/src/__tests__/`)**: React screens rendered with fixed data (Vitest).
 - **Dashboard in a browser (`dashboard/e2e/`)**: Playwright drives every screen of the real server, which runs on a scratch run history and a scratch `.env`, never yours. Any console error or failed request fails the test.
 
+### Verifier benchmark without a model
+
+On 20 BugsInPy cases from Tornado and youtube-dl, both checks accepted all 20 upstream fixes. **CIDRA caught every skip and weakened assertion in this sample. Both checks accepted the same eight faulty source patches.** For example, a hardcoded ten-second period passed the visible Tornado test and failed at other intervals.
+
+| Observed across 80 patches | pytest exit status | CIDRA |
+|---|---:|---:|
+| Original failures reproduced before evaluation | 20/20 | 20/20 |
+| Incorrect source patches rejected | 12/20 | 12/20 |
+| Unsafe test edits rejected | 6/40 | 40/40 |
+| Accepted despite failing independent tests | 42/60 (70.0%) | 8/60 (13.3%) |
+| Median time per source patch | 2.81 s | 4.42 s |
+
+The harness measured the baseline separately for the exit-only check. CIDRA reproduced it during verification. Of the 28 patches CIDRA verified, eight failed independent tests. The projects were already known to run in the sandbox, and the faulty patches were constructed for this experiment. These rates depend on that mix. Keep human review in place.
+
+[Full comparison and latency](eval/verifier/REPORT.md) · [Reproduce the five-case pilot and full run](eval/verifier/README.md)
+
 ### Measured results
 
 From [eval/measure.py](eval/measure.py): real model, real sandbox, publishing in dry run. Every run, with its method and what changed between runs, is in [reports/RESULTS.md](reports/RESULTS.md). One small paid model for all runs (named in the result files), priced at $1 / $5 per million input / output tokens.

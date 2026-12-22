@@ -6,6 +6,16 @@ CIDRA safely diagnoses and repairs CI failures. Start with one solo developer wh
 each proposed repair. Call it **verified** only when the evidence shows the original failure
 was reproduced, every required test passed after the fix, and no new regressions were detected.
 
+## Model-free verifier benchmark
+
+The [20-case comparison](../eval/verifier/REPORT.md) tested the verifier at `d5f9d93` on 10 Tornado and 10 youtube-dl bugs. A five-case pilot preceded the full run. All 23 required targets across 20 cases reproduced and passed after the upstream patches. Forty independent tests established red and green controls. All 80 final patch comparisons were scorable. The [raw results](../eval/verifier/full.json) preserve the earlier invalid youtube-dl/2 extractor fixture alongside its corrected run. The [protocol](../eval/verifier/README.md) links both pilot attempts, including the original skip syntax failure.
+
+* Both checks accepted 20/20 upstream fixes and rejected 12/20 source mutations. Both missed the other eight, including Tornado/4's range boundary and Tornado/5's fixed interval.
+* CIDRA refused 20/20 skips and 20/20 weakened assertions. Exit status rejected 0/20 skips and 6/20 weakened assertions. This accounts for the entire difference in false verifications, 8/60 for CIDRA versus 42/60 for exit status. Among accepted patches the corresponding fractions were 8/28 and 42/62.
+* Median and p95 latency for source patches were 4.42 s and 9.40 s for CIDRA, 2.81 s and 5.15 s for pytest. Across all candidates CIDRA's median fell to 1.56 s because the audit refused half the patches before execution.
+
+The existing sandbox CI job runs one real case with all four variants. Keep the full run manual. This historically reproducible sample and its hand-built mutations cannot estimate general production rates. The next verification question is how to catch source changes that fit only the visible inputs. Evaluate agent-generated repairs in a separate milestone.
+
 ## Supervised beta · 2026-12-22
 
 Use `77bbf2a8ae91e936165426b2c191541c7d6dc916` for the [Action and CLI](../README.md#quick-start).
