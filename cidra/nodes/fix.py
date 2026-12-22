@@ -464,8 +464,17 @@ def judge_verification(state: DebugState, run, report: dict[str, str] | None = N
             break
         # When both runs provide JUnit IDs, follow the baseline case itself.
         # A different module with a matching suffix cannot stand in for it.
-        baseline = [name for name, value in (state.get("repro_junit") or {}).items()
+        before_report = state.get("repro_junit") or {}
+        baseline = [name for name, value in before_report.items()
                     if value in ("failed", "error") and _same_test(target, name)]
+        # A collection error disappears once pytest can run the module's cases.
+        if "::" not in target and baseline and all(before_report[name] == "error" for name in baseline):
+            for module in baseline:
+                cases = {value for name, value in report.items()
+                         if name.partition("::")[2] and name.startswith((module + "::", module + "."))}
+                if module in report or "passed" not in cases or cases - {"passed", "skipped"}:
+                    evidence_error = f"collection repair lacks passing test evidence for {target}"
+            continue
         outcomes = ({report.get(name) for name in baseline} if baseline else
                     {value for name, value in report.items() if _same_test(target, name)})
         if "skipped" in outcomes:

@@ -78,6 +78,28 @@ def test_log_and_report_ids_name_the_same_test():
     assert junit.junit_id("tests.test_a.TestX::test_y") == "tests.test_a.TestX::test_y"  # already in report form
 
 
+@pytest.mark.parametrize("report, expected", [
+    ({"tests.test_api::test_fetch": "passed"}, True),
+    ({"tests.test_api.TestClient::test_fetch": "passed"}, True),
+    (None, False),
+    ({}, False),
+    ({"tests.test_api": "passed"}, False),
+    ({"tests.test_api::test_fetch": "skipped", "tests.other::test_x": "passed"}, False),
+    ({"tests.test_api_extra::test_fetch": "passed"}, False),
+    ({"other.tests.test_api::test_fetch": "passed"}, False),
+    ({"tests.test_api::test_fetch": "passed", "tests.test_api::test_post": "failed"}, False),
+])
+def test_collection_repair_requires_passing_cases_in_the_affected_module(report, expected):
+    state = {"target_tests": ["tests/test_api.py"], "repro_junit": {"tests.test_api": "error"}}
+    verified, _, _, note = judge_verification(state, _run(exit_code=0), report)
+    assert verified is expected, note
+
+
+def test_named_setup_error_still_needs_the_same_test():
+    state = {**STATE, "repro_junit": {"tests.test_calc::test_add": "error"}}
+    assert not judge_verification(state, _run(exit_code=0), {"tests.test_calc::test_other": "passed"})[0]
+
+
 def test_a_collection_error_is_named_by_its_module_and_counts_as_a_failure():
     xml = (b'<testsuites><testsuite><testcase classname="" name="tests.test_api">'
            b'<error message="collection failure"/></testcase></testsuite></testsuites>')

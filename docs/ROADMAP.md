@@ -47,6 +47,15 @@ test failed on `dd79983`. After the fix, all six session and JUnit integration
 checks passed. Pytest exited 0 with a report above 5,000,000 bytes, and verification
 declined with `missing post-patch JUnit report`. The ordinary repair still verified.
 
+**Collection repairs.** On `391408c`, F-01 and F-01b declined with “required test
+absent from post-patch JUnit report”. Pytest replaced the collection errors
+`tests.test_api` and `tests.test_calc` with passing test IDs, including
+`tests.test_api::test_fetch` and `tests.test_calc::test_add`. For a baseline
+collection error the verifier now requires a passing case in the affected module.
+A module-only entry, skipped-only cases and unrelated passes give insufficient
+evidence. Named tests still require their own passing result. Four regressions
+failed before the fix. All 11 focused unit and Docker checks passed after it.
+
 **Acceptance check.** First show a regression test failing on `877ca53` for that skipped
 target. Then run the same cases through both `cidra check-pr` and `cidra verify`. Even
 with exit 0 from the test command, neither may verify if any target is skipped or absent,

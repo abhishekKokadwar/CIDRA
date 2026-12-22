@@ -40,6 +40,25 @@ def state(tmp_path: pathlib.Path):
     close_session("it-junit")
 
 
+def test_collection_repair_runs_cases_in_the_affected_module(tmp_path):
+    (tmp_path / "calc.py").write_text("def subtract(a, b):\n    return a - b\n")
+    (tmp_path / "test_calc.py").write_text("from calc import add\n\ndef test_add():\n    assert add(1, 2) == 3\n")
+    state = {"run_id": "it-collection", "source_dir": str(tmp_path),
+             "test_command": "python -m pytest -q", "ci_failing_tests": ["test_calc.py"]}
+    prepare_sandbox(state)
+    try:
+        before = reproduce_once(state)
+        assert before["reproduced"] and before["repro_junit"] == {"test_calc": "error"}
+        patch = ("--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n"
+                 "-def subtract(a, b):\n-    return a - b\n+def add(a, b):\n+    return a + b\n")
+        assert session_for("it-collection").apply_patch(patch).passed
+        after = verify_fix({**state, **before, "patch_applied": True})
+        assert after["verify_junit"] == {"test_calc::test_add": "passed"}
+        assert after["verified"], after["verify_note"]
+    finally:
+        close_session("it-collection")
+
+
 def test_each_tests_outcome_is_recorded_before_and_after_the_patch(state):
     before = reproduce_once(state)
     assert before["reproduced"], before.get("analysis_error")
