@@ -60,6 +60,20 @@ and Docker suites reported 610 passed, one optional practice module skipped
 and one public GitHub fetch failure. The same fetch passed on retry without
 code changes. Ruff and mypy passed.
 
+**Practice repository.** Enabling the optional graph suite exposed four
+failures in five scenario tests. The harness checked out branches but sent
+the graph a placeholder remote commit and mocked an obsolete diff field.
+It now supplies the local clone, each fixture's pinned GitHub SHA and a
+typed patch in dry-run mode. All five scenarios passed on the local clone,
+including the three-attempt limit. The container cleanup check runs
+separately from competing Docker workloads in the full suite.
+
+The combined local stub evaluation matched all seven expected diagnoses
+and outcomes with zero model spend. Three fixes verified and four cases
+declined, including the F-02 expectation edit. The first run validated
+held-out evidence for two fixes and excluded F-01b. A separate F-01b
+replay after the installer fixes passed with valid held-out evidence.
+
 ## Baseline · main `877ca53`
 
 **Ready for a supervised trial. Autonomous merge gating remains deferred.**
