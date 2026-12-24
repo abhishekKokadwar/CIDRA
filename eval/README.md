@@ -4,6 +4,7 @@ Start with `python eval/results_table.py` from the repository root. This reads c
 
 - Put practice cases and stub responses in [fixtures/](fixtures/). See [the fixture spec](../docs/5_fixtures.md).
 - Follow [the corpus guide](corpus/README.md) for real repository cases. Keep held-out checks separate from inputs available to the patch generator.
+- Use [onboarding/](onboarding/README.md) to check that CIDRA sets up and judges public repositories with no configuration.
 - Use [adversarial/](adversarial/) for sandbox containment and [security_fixtures/](security_fixtures/) for security regressions.
 - Keep raw evidence in [results/](results/). Give each run a distinct name and document its method and limitations in the report. `measure.py` can incur model charges.
 
