@@ -15,6 +15,7 @@ here rather than left to callers:
 
 import io
 import json
+import logging
 import re
 import tarfile
 import threading
@@ -31,6 +32,8 @@ from docker.models.networks import Network
 from cidra import config
 from cidra.sandbox import keyproxy, limits, link_source
 from cidra.state import SandboxResult, Step
+
+log = logging.getLogger("cidra.sandbox")
 
 # Run by Session.install in the install container; stdlib only (see link_source.py).
 _LINK_SOURCE = Path(link_source.__file__).read_text(encoding="utf-8")
@@ -52,22 +55,28 @@ def client() -> docker.DockerClient:
 
 
 def ensure_image(python: Optional[str] = None) -> str:
-    """The image tag for this Python version, building it on first use.
-
-    The default image is still built by setup (README, action.yml). The others
-    come from the same Dockerfile on that version's digest-pinned base.
+    """The image tag for this Python version, building it on first use, and again
+    when it came from an older Dockerfile. Every version is the same Dockerfile on
+    that version's digest-pinned base.
     """
     tag = limits.image_for(python)
-    if python is None or tag == limits.IMAGE:
-        return tag
-    try:
-        client().images.get(tag)
-    except ImageNotFound:
-        args = {"PYTHON_IMAGE": limits.PYTHON_IMAGES[python]}
-        if python in limits.TEST_TOOLS:
-            args["TEST_TOOLS"] = limits.TEST_TOOLS[python]
+    if not _current(tag):
+        args = {}
+        if python is not None and tag != limits.IMAGE:
+            args["PYTHON_IMAGE"] = limits.PYTHON_IMAGES[python]
+            if python in limits.TEST_TOOLS:
+                args["TEST_TOOLS"] = limits.TEST_TOOLS[python]
+        log.info("Building the sandbox image %s (about a minute, once)...", tag)
         client().images.build(path=str(Path(__file__).parent), tag=tag, rm=True, buildargs=args)
     return tag
+
+
+def _current(tag: str) -> bool:
+    """The image exists and was built from this version's Dockerfile."""
+    try:
+        return client().images.get(tag).labels.get(limits.REVISION_LABEL) == limits.IMAGE_REVISION
+    except ImageNotFound:
+        return False
 
 
 def ensure_agent_image(python: Optional[str] = None) -> str:
@@ -75,9 +84,7 @@ def ensure_agent_image(python: Optional[str] = None) -> str:
     (Dockerfile.agent), built on first use."""
     base = ensure_image(python)
     tag = base.replace("cidra-sandbox:", "cidra-agent:")
-    try:
-        client().images.get(tag)
-    except ImageNotFound:
+    if not _current(tag):  # the label is inherited from the base
         client().images.build(path=str(Path(__file__).parent), dockerfile="Dockerfile.agent", tag=tag,
                               rm=True, buildargs={"BASE": base})
     return tag
@@ -351,9 +358,9 @@ class Session:
                     continue
                 _exec_with_timeout(installer, ["mkdir", "-p", "--", str(Path(path).parent.as_posix())], 60, limits.WORKDIR)
                 installer.put_archive(limits.WORKDIR, _file_tar(path, data))
-            # Snapshot flat and src/ names before the build can generate new files.
+            # Snapshot every name before the build can generate new files.
             manifest = "/tmp/cidra-checkout"
-            snapshot = f"find . -maxdepth 2 -printf '%P\\0' > {manifest} || exit 1"
+            snapshot = f"find . -printf '%P\\0' > {manifest} || exit 1"
             code, out, err = _exec_with_timeout(
                 installer,
                 ["sh", "-c", f"{snapshot}\n{command} --target {limits.SITE}"],
@@ -405,6 +412,11 @@ class Session:
         # get_archive returns the directory itself, so unpack at its parent.
         if blob is not None:
             self._box.put_archive(str(Path(limits.SITE).parent.as_posix()), blob)
+            # Files the build wrote inside the package. -n: the checkout's own files win.
+            # Into the pristine copy too, so a later attempt starts with them.
+            made = f"{limits.SITE}/{link_source.GENERATED}"
+            _exec_with_timeout(self._box, ["sh", "-c", f"[ ! -d {made} ] || for to in {limits.WORKDIR} {limits.PRISTINE}; "
+                                           f"do cp -rn {made}/. $to/; done"], 60, limits.WORKDIR)
         return SandboxResult(
             step="install",
             exit_code=0,

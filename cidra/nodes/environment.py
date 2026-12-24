@@ -9,11 +9,15 @@ import pathlib
 import sys
 import re
 import shlex
+import subprocess
 
 import yaml
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
+from packaging.version import InvalidVersion, Version
 
 from cidra import config
 from cidra.config import PRACTICE_REPO_DIR
+from cidra.git_ops import git
 from cidra.sandbox import limits
 from cidra.sandbox.runner import Session
 from cidra.state import DebugState
@@ -65,6 +69,7 @@ def checkout_commit(state: DebugState) -> dict:
 
 
 _ENV_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_SETUP_PYTHON = ("actions/setup-python", "astral-sh/setup-uv")
 _MATRIX_REF = re.compile(r"^\$\{\{\s*matrix\.([\w-]+)\s*\}\}$")
 
 
@@ -86,9 +91,10 @@ def _python_minor(value) -> str | None:
 def workflow_python(tree: pathlib.Path, workflow_file: str | None = None) -> str:
     """The Python version the repo's CI runs on, so the sandbox matches it.
 
-    Read from `actions/setup-python` in the workflow at the failing commit, then
-    from a `.python-version` file. Anything unreadable or without a sandbox image
-    falls back to the default.
+    Read from `actions/setup-python` or `astral-sh/setup-uv` in the workflow at the
+    failing commit, then from a `.python-version` file. A version without a sandbox
+    image, or one the project's `requires-python` excludes, is skipped. With none
+    left: the default, or the oldest version `requires-python` accepts.
     """
     # ponytail: for a version matrix the first entry is used, not the one whose
     # job failed. Pick it from the failing job's name if that ever misdiagnoses.
@@ -105,7 +111,7 @@ def workflow_python(tree: pathlib.Path, workflow_file: str | None = None) -> str
             strategy = job.get("strategy")
             matrix = strategy.get("matrix") if isinstance(strategy, dict) else None
             for step in job.get("steps") or []:
-                if not (isinstance(step, dict) and str(step.get("uses", "")).startswith("actions/setup-python")):
+                if not (isinstance(step, dict) and str(step.get("uses", "")).startswith(_SETUP_PYTHON)):
                     continue
                 value = (step.get("with") or {}).get("python-version")
                 ref = _MATRIX_REF.match(str(value))
@@ -115,11 +121,22 @@ def workflow_python(tree: pathlib.Path, workflow_file: str | None = None) -> str
     pin = pathlib.Path(tree) / ".python-version"
     if pin.is_file():
         found.append(pin.read_text(encoding="utf-8", errors="replace").strip())
-    for value in found:
-        minor = _python_minor(value)
-        if minor == limits.DEFAULT_PYTHON or minor in limits.PYTHON_IMAGES:
-            return minor
-    return limits.DEFAULT_PYTHON
+    available = sorted([limits.DEFAULT_PYTHON, *limits.PYTHON_IMAGES], key=Version)
+    accepted = _accepted_pythons(tree, available)
+    return next((m for m in [*map(_python_minor, found), limits.DEFAULT_PYTHON, *accepted] if m in accepted),
+                limits.DEFAULT_PYTHON)
+
+
+def _accepted_pythons(tree: pathlib.Path, available: list[str]) -> list[str]:
+    """The available versions the project's `requires-python` allows; all of them
+    when it says nothing usable or allows none."""
+    project = _pyproject(tree).get("project")
+    try:
+        spec = SpecifierSet(project.get("requires-python") or "")  # type: ignore[union-attr]
+    except (InvalidSpecifier, AttributeError, TypeError):
+        return available
+    # .99: the image has the newest patch release, so ">=3.10.2" accepts 3.10.
+    return [v for v in available if spec.contains(f"{v}.99")] or available
 
 
 def workflow_env(tree: pathlib.Path, workflow_file: str | None = None) -> dict[str, str]:
@@ -179,33 +196,90 @@ _EXTRA_REQUIREMENTS = ("requirements-dev.txt", "requirements-test.txt", "dev-req
 _TEST_EXTRAS = ("test", "tests", "testing", "dev")
 
 
-def detect_install(tree: pathlib.Path) -> str:
+def _pyproject(tree: pathlib.Path) -> dict:
+    """pyproject.toml, or {} when there is none or it does not parse."""
+    if sys.version_info >= (3, 11):
+        import tomllib
+    else:  # CIDRA runs on Python 3.10, which has no tomllib
+        import tomli as tomllib
+    try:
+        with open(pathlib.Path(tree) / "pyproject.toml", "rb") as f:
+            return tomllib.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+# Writes [project] dependencies to a file pip can read, for a project that is not a
+# package. Read in the sandbox at install time, so a patched pyproject.toml counts.
+_PROJECT_DEPS = ("python -c 'from pip._vendor import tomli; "
+                 "print(*tomli.load(open(\"pyproject.toml\", \"rb\"))[\"project\"].get(\"dependencies\", []), sep=\"\\n\")' "
+                 "> /tmp/cidra-deps.txt && ")
+
+
+def detect_install(tree: pathlib.Path, python: str | None = None) -> str:
     """One `pip install` for a repository nobody configured (ROADMAP M4): its
-    requirements files, else the package itself with its test extra, else
-    nothing. The sandbox appends `--target`, so this stays a single pip call."""
+    requirements files, else the package itself with its test extra or dependency
+    group, else nothing. The sandbox appends `--target`, so this ends in a single
+    pip call. No text from the repository goes into it: the names are ours."""
+    doc = _pyproject(tree)
+    has_setup = (tree / "setup.py").is_file()
     if (tree / "requirements.txt").is_file():
         files = ["requirements.txt", *(f for f in _EXTRA_REQUIREMENTS if (tree / f).is_file())]
-        return "pip install --quiet " + " ".join(f"-r {f}" for f in files)
-    if (tree / "pyproject.toml").is_file() or (tree / "setup.py").is_file():
-        extras = {}
-        try:
-            if sys.version_info >= (3, 11):
-                import tomllib
-            else:  # pyproject.toml accepts Python 3.10, which has no tomllib
-                import tomli as tomllib
-            with open(tree / "pyproject.toml", "rb") as f:
-                extras = tomllib.load(f).get("project", {}).get("optional-dependencies", {})
-        except (OSError, ValueError):
-            pass  # setup.py only, or a pyproject.toml that does not parse: install the package alone
-        extra = next((e for e in _TEST_EXTRAS if e in extras), None)
-        return f"pip install --quiet '.[{extra}]'" if extra else "pip install --quiet ."
-    return "true"  # nothing to install; `true` ignores the --target the sandbox appends
+        # A src/ package is importable only once installed; a flat one is found at the root.
+        package = " ." if (tree / "src").is_dir() and ("build-system" in doc or has_setup) else ""
+        return "pip install --quiet " + " ".join(f"-r {f}" for f in files) + package
+    if not has_setup and not (tree / "pyproject.toml").is_file():
+        return "true"  # nothing to install; `true` ignores the --target the sandbox appends
+    project = doc.get("project") or {}
+    extras = project.get("optional-dependencies") or {}
+    groups = {} if python in limits.NO_DEPENDENCY_GROUPS else doc.get("dependency-groups") or {}
+    name = next((n for n in _TEST_EXTRAS if n in extras or n in groups), None)
+    group = f" --group {name}" if name and name not in extras else ""
+    uv = "uv" in (doc.get("tool") or {}) or (tree / "uv.lock").is_file() or "dependency-groups" in doc
+    if uv and project and "build-system" not in doc and not has_setup:
+        # uv's rule: with no build system the project is an application, not a package.
+        # Building it would fail on the first repository with two top-level folders.
+        chosen = [d for d in extras.get(name) or [] if isinstance(d, str)] if name in extras else []
+        if not chosen:
+            return f"{_PROJECT_DEPS}pip install --quiet -r /tmp/cidra-deps.txt{group}"
+    return f"pip install --quiet '.[{name}]'" if name in extras else f"pip install --quiet .{group}"
+
+
+def scm_version(tree: pathlib.Path, source: str | pathlib.Path | None, sha: str | None) -> str:
+    """`VARIABLE=version ` for a project whose build reads its version from git tags
+    (setuptools-scm, hatch-vcs), or "". The sandbox has no .git (SR-17), so the
+    build cannot; the tags are read here, by the hardened git. The version is the
+    nearest tag, plus the distance and commit when the commit is not the tag itself.
+    With no usable tag (a shallow clone) nothing is guessed: the install says what to set."""
+    text = "".join(p.read_text(encoding="utf-8", errors="replace")
+                   for name in ("pyproject.toml", "setup.py", "setup.cfg") if (p := pathlib.Path(tree) / name).is_file())
+    if not source or not re.search(r"setuptools[-_]scm|hatch[-_]vcs", text):
+        return ""
+    try:
+        described = git("describe", "--tags", "--long", "--match", "*[0-9]*", sha or "HEAD", cwd=source).stdout.strip()
+        tag, distance, commit = described.rsplit("-", 2)
+        # "v1.2.3", "release-1.2.3" and "pkg/v1.2.3" all name 1.2.3.
+        found = re.search(r"\d+(\.\d.*|$)", tag)
+        version = str(Version(found.group() if found else tag))
+    except (subprocess.SubprocessError, OSError, ValueError, InvalidVersion):
+        return ""
+    if distance != "0" and "+" not in version:
+        version += f"+{distance}.{commit}"
+    name = str((_pyproject(tree).get("project") or {}).get("name") or "")
+    # Named, so a dependency built from source keeps its own version. hatch-vcs reads
+    # only the general variable.
+    dist = "" if re.search(r"hatch[-_]vcs", text) else re.sub(r"[^A-Z0-9]+", "_", name.upper()).strip("_")
+    return f"SETUPTOOLS_SCM_PRETEND_VERSION{'_FOR_' + dist if dist else ''}={shlex.quote(version)} "
 
 
 def sandbox_install_command(state: DebugState) -> str:
     """The run's install command: the operator's, else one detected from the checkout."""
-    return (state.get("install_command") or config.INSTALL_COMMAND
-            or detect_install(pathlib.Path(state.get("source_dir") or PRACTICE_REPO_DIR)))
+    if command := state.get("install_command") or config.INSTALL_COMMAND:
+        return command
+    tree = pathlib.Path(state.get("source_dir") or PRACTICE_REPO_DIR)
+    command = detect_install(tree, state.get("python_version"))
+    builds_project = re.search(r" '?\.(\[|'| |$)", command)
+    return (scm_version(tree, state.get("repo_dir"), state.get("commit_sha")) if builds_project else "") + command
 
 
 def sandbox_test_command(state: DebugState) -> str:

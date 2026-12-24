@@ -16,11 +16,16 @@ RUN apt-get update \
 # a missing pytest exits 127, which is not a reproduced failure. coverage is for
 # SBFL. Installed system-wide (as root) so /usr/local/bin is on the runner's
 # PATH; a repo-pinned version installed by the install step still wins.
-ARG TEST_TOOLS="pytest==9.1.1 coverage==7.16.2"
+# pip 25.1 or later for `--group` (PEP 735 dependency groups).
+ARG TEST_TOOLS="pip==25.2 pytest==9.1.1 coverage==7.16.2"
 RUN pip install --no-cache-dir ${TEST_TOOLS}
 
 # Non-root user baked in, so no root exec is needed at runtime.
 RUN useradd -u 1000 -m cidra && mkdir -p /work && chown cidra /work
+
+# CIDRA rebuilds an image whose revision is not limits.IMAGE_REVISION. Raise both
+# together when this file changes what a run can rely on.
+LABEL cidra.sandbox.revision="2"
 
 USER cidra
 WORKDIR /work

@@ -10,6 +10,10 @@ link to the same name in the checkout, under src/ or at its root: reproduction
 then runs the base code and verification the patched code. Dependencies stay
 installed copies.
 
+A build can also write files inside the package (hatch-vcs and setuptools-scm write
+_version.py). The checkout does not have them, so they are set aside under GENERATED,
+at their place in the checkout; Session.install adds them to the test container's copy.
+
 Runs inside the install container (Session.install passes this file's source to
 `python -c`), so it uses the standard library only.
 """
@@ -23,6 +27,7 @@ import shutil
 import sys
 
 COMPILED = (".so", ".pyd")
+GENERATED = ".cidra-generated"
 
 
 def link(site: str, work: str, checkout: set[str] | None = None) -> list[str]:
@@ -53,6 +58,14 @@ def link(site: str, work: str, checkout: set[str] | None = None) -> list[str]:
                 # checkout has no built .so); such a project sets install_command instead.
                 continue
             if installed.is_dir():
+                root = source.relative_to(work_dir)
+                for f in installed.rglob("*"):
+                    path = root / f.relative_to(installed)
+                    known = (work_dir / path).exists() if checkout is None else path.as_posix() in checkout
+                    if f.is_file() and not known and "__pycache__" not in path.parts:
+                        kept = site_dir / GENERATED / path
+                        kept.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(f, kept)
                 shutil.rmtree(installed)
             else:
                 installed.unlink()

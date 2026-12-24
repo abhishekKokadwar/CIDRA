@@ -3,10 +3,12 @@ gets its dependencies with no install command configured, and a repository with
 nothing to install still runs. Needs Docker, the sandbox image and PyPI access
 for the install step (CI has all three)."""
 
+import subprocess
+
 import pytest
 
 from cidra import config
-from cidra.nodes.environment import close_session, install_deps, prepare_sandbox, sandbox_test_command, session_for
+from cidra.nodes.environment import checkout_commit, close_session, install_deps, prepare_sandbox, sandbox_test_command, session_for
 from cidra.sandbox.runner import Session, client
 
 try:
@@ -74,3 +76,42 @@ def test_a_repo_with_nothing_to_install_still_runs(tmp_path, monkeypatch):
                         {"test_ok.py": "def test_ok():\n    assert True\n"})
     assert state["env_ready"], state.get("analysis_error")
     assert tests.passed
+
+
+@pytest.mark.req("SETUP-AUTO")
+def test_an_application_gets_its_dependencies_and_its_group_without_being_built(tmp_path, monkeypatch):
+    # Two top-level folders: `pip install .` refuses to build this.
+    state, tests = _run(tmp_path, monkeypatch, "it-ladder-app", {
+        "pyproject.toml": "[project]\nname='app'\nversion='0.1'\ndependencies=['six; python_version > \"3\"']\n"
+                          "[dependency-groups]\ndev=['iniconfig', {include-group='more'}]\nmore=['toml']\n",
+        "app/__init__.py": "", "web/__init__.py": "",
+        "tests/test_dep.py": "import iniconfig, six, toml\n\n\ndef test_installed():\n    assert six.PY3\n"})
+    assert state["env_ready"], state.get("analysis_error")
+    assert tests.passed, tests.stdout_tail[-500:]
+
+
+@pytest.mark.req("SETUP-AUTO")
+def test_a_version_from_git_tags_reaches_the_build(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    (repo / "src" / "tagged").mkdir(parents=True)
+    (repo / "pyproject.toml").write_text(
+        "[build-system]\nrequires=['setuptools>=80', 'setuptools-scm>=8']\nbuild-backend='setuptools.build_meta'\n"
+        "[project]\nname='tagged'\ndynamic=['version']\n[tool.setuptools_scm]\nversion_file='src/tagged/_version.py'\n")
+    # The build writes this file into the package; the checkout never has it.
+    (repo / "src" / "tagged" / "__init__.py").write_text("from ._version import version\n")
+    (repo / "test_v.py").write_text("from importlib.metadata import version\nimport tagged\n\n\n"
+                                    "def test_v():\n    assert version('tagged') == tagged.version == '3.1.4'\n")
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "x"], ["tag", "v3.1.4"]):
+        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *args], cwd=repo, check=True)
+    monkeypatch.setattr(config, "INSTALL_COMMAND", None)
+    monkeypatch.setattr(config, "WORKTREE_ROOT", str(tmp_path / "worktrees"))
+    state = {"run_id": "it-ladder-scm", "source_dir": str(repo), "commit_sha": "HEAD"}
+    try:
+        state.update(checkout_commit(state))
+        state.update(prepare_sandbox(state))
+        state.update(install_deps(state))
+        assert state["env_ready"], state.get("analysis_error")
+        tests = session_for("it-ladder-scm").run("test", sandbox_test_command(state))
+    finally:
+        close_session("it-ladder-scm")
+    assert tests.passed, tests.stdout_tail[-500:]
