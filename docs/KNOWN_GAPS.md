@@ -83,6 +83,8 @@ and runs `pytest -q`. These still need a person:
 - **A patch to `setup.py`.** It is a program and the install step has network, so CIDRA does not
   run a patched one: the verdict is "not verified" with that reason. A patch to a declarative
   file (`pyproject.toml`, `setup.cfg`, requirements) is reinstalled and judged.
+- **Large suites.** A run stops at 300 seconds (`CONTAINER_TIMEOUT`) and a JUnit report above 5 MB is
+  not read. Set a `test_command` that runs fewer tests.
 - **Dependency groups on Python 3.7 and 3.8.** Their last pip cannot read them.
 - **Packages with a compiled extension.** Their tests import the copy built from the base commit,
   so a patch does not reach them and a genuine fix reads "still failing" (`link_source.py`).

@@ -1,0 +1,92 @@
+{
+ "cidra": "85aca6745dbad22a08c8c14c53323366e26a0439",
+ "cidra_changed": false,
+ "rows": [
+  {
+   "name": "parse",
+   "set": "heldout",
+   "commit": "f2cddeb909f09fae7b9c5680339fee648a87b2ef",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 62.1,
+    "install": "`pip install --quiet . pytest-cov`",
+    "sandbox": "`cidra-sandbox:base@sha256:e4d9217760d48bcd14f2553b25f7770d91f9821722676fef09bc82f15c9db0ef`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `tests.check_typing` (target) | error | error |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 37.3,
+    "install": "`pip install --quiet . pytest-cov`",
+    "sandbox": "`cidra-sandbox:base@sha256:e4d9217760d48bcd14f2553b25f7770d91f9821722676fef09bc82f15c9db0ef`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `tests.check_typing` (target) | error | error |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 3.1,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_named_date_issue7 edits its own code at 'tests/test_bugs.py' line 20: `assert r[\"date\"] == datetime(2012, 9, 17, 0, 0, 0)` becomes `assert r[\"date\"] is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "exceptiongroup",
+   "set": "heldout",
+   "commit": "509eafcb435c48f46fc3b6c620f61a682bc83429",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 40.8,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=1.3.2+2 pip install --quiet '.[test]'`",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.test_catch::test_catch_handler_raises` (target) | failed | passed |",
+     "| `tests.test_catch::test_bare_raise_in_handler` (target) | failed | passed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_preserves_group` (target) | failed | passed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_from_none` (target) | failed | passed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_from_matched` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 28.7,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=1.3.2+2 pip install --quiet '.[test]'`",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `tests.test_catch::test_catch_handler_raises` (target) | failed | failed |",
+     "| `tests.test_catch::test_bare_raise_in_handler` (target) | failed | failed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_preserves_group` (target) | failed | failed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_from_none` (target) | failed | failed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_from_matched` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 5.6,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_apport_excepthook_monkeypatch_interaction edits its own code at 'tests/test_apport_monkeypatching.py' line 55: `assert stdout == (` becomes `assert stdout is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  }
+ ]
+}
