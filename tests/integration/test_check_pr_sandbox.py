@@ -116,6 +116,14 @@ def test_a_base_that_does_not_fail_is_not_reproduced_and_claims_nothing(repo, tm
     assert "could not reproduce the failure" in verdict and "Verified by CIDRA" not in verdict
 
 
+def test_a_suite_over_the_time_limit_says_what_to_set(repo, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "CONTAINER_TIMEOUT", 5)
+    monkeypatch.setattr(config, "TEST_COMMAND", "sleep 60; pytest -q 2>&1")
+    output, code, verdict = _check(repo, tmp_path, monkeypatch, "main", "genuine")
+    assert (output, code) == ("verdict=not_reproduced\n", 1), verdict
+    assert "did not finish within 5 seconds" in verdict and "CIDRA_TEST_COMMAND" in verdict
+
+
 def test_scm_failure_explains_how_to_supply_version_without_git(repo, tmp_path, monkeypatch):
     install = (
         "python -c 'import sys; print(\"setuptools-scm was unable to detect version for /work.\"); "

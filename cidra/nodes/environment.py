@@ -5,6 +5,7 @@ must stay serialisable). It is held in a module-level registry keyed by run_id
 and torn down by publish.cleanup.
 """
 
+import configparser
 import pathlib
 import sys
 import re
@@ -216,7 +217,46 @@ _PROJECT_DEPS = ("python -c 'from pip._vendor import tomli; "
                  "> /tmp/cidra-deps.txt && ")
 
 
+# Plugins that own a pytest option. A project can put the option in its pytest settings and
+# declare the plugin only in tox or its docs; pytest then stops before any test runs.
+_PLUGIN_OPTIONS = {"pytest-cov": re.compile(r"--(no-)?cov\b"), "pytest-timeout": re.compile(r"--timeout\b"),
+                   "pytest-xdist": re.compile(r"-n(\d+|auto|logical)?$|--(dist|numprocesses)\b")}
+
+
+def _pytest_plugins(tree: pathlib.Path) -> list[str]:
+    """The plugins the project's own `addopts` needs, from the first file pytest would read."""
+    addopts: object = None
+    for name, section in (("pytest.ini", "pytest"), (".pytest.ini", "pytest"), ("pyproject.toml", ""),
+                          ("tox.ini", "pytest"), ("setup.cfg", "tool:pytest")):
+        if not section:
+            table = ((_pyproject(tree).get("tool") or {}).get("pytest") or {}).get("ini_options")
+            if table is None:
+                continue
+            addopts = table.get("addopts")
+            break
+        ini = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            ini.read(tree / name, encoding="utf-8")
+        except (configparser.Error, ValueError):
+            continue
+        if ini.has_section(section):
+            addopts = ini.get(section, "addopts", fallback=None)
+            break
+    words = [str(w) for w in addopts] if isinstance(addopts, list) else str(addopts or "").split()
+    return [plugin for plugin, option in _PLUGIN_OPTIONS.items() if any(option.match(w) for w in words)]
+
+
 def detect_install(tree: pathlib.Path, python: str | None = None) -> str:
+    """The project's own install (_project_install), plus the pytest plugins its settings use."""
+    command = _project_install(tree, python)
+    plugins = " ".join(_pytest_plugins(tree))
+    # A requirements file with hashes refuses any package given without one.
+    if not plugins or any("--hash" in p.read_text(encoding="utf-8", errors="replace") for p in tree.glob("*requirements*.txt")):
+        return command
+    return f"pip install --quiet {plugins}" if command == "true" else f"{command} {plugins}"
+
+
+def _project_install(tree: pathlib.Path, python: str | None) -> str:
     """One `pip install` for a repository nobody configured (ROADMAP M4): its
     requirements files, else the package itself with its test extra or dependency
     group, else nothing. The sandbox appends `--target`, so this ends in a single
@@ -265,10 +305,12 @@ def scm_version(tree: pathlib.Path, source: str | pathlib.Path | None, sha: str 
         return ""
     if distance != "0" and "+" not in version:
         version += f"+{distance}"
-    name = str((_pyproject(tree).get("project") or {}).get("name") or "")
-    # Named, so a dependency built from source keeps its own version. hatch-vcs reads
-    # only the general variable.
-    dist = "" if re.search(r"hatch[-_]vcs", text) else re.sub(r"[^A-Z0-9]+", "_", name.upper()).strip("_")
+    doc = _pyproject(tree)
+    name = str((doc.get("project") or {}).get("name") or "")
+    # Named, so a dependency built from source keeps its own version. Only setuptools passes
+    # the project's name on: hatch-vcs, flit-scm and others read the general variable.
+    backend = str((doc.get("build-system") or {}).get("build-backend") or "setuptools")
+    dist = re.sub(r"[^A-Z0-9]+", "_", name.upper()).strip("_") if backend.startswith("setuptools") else ""
     return f"SETUPTOOLS_SCM_PRETEND_VERSION{'_FOR_' + dist if dist else ''}={shlex.quote(version)} "
 
 

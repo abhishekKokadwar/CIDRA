@@ -51,6 +51,7 @@ def test_an_explicit_command_always_wins(tmp_path, monkeypatch):
 
 
 GROUPS = "[dependency-groups]\nlint=['ruff']\ntests=['freezegun']\ndev=['tox']\n"
+COV = "--cov=x --cov-report=term"
 PACKAGE = "[build-system]\nrequires=['flit_core']\nbuild-backend='flit_core.buildapi'\n[project]\nname='x'\n"
 
 
@@ -104,7 +105,8 @@ def _tagged(tmp_path, pyproject, tag=None, later=False):
     return tmp_path
 
 
-SCM = PACKAGE.replace("flit_core'", "setuptools-scm'", 1).replace("name='x'", "name='my.pkg'")
+SCM = (PACKAGE.replace("flit_core'", "setuptools-scm'", 1).replace("flit_core.buildapi", "setuptools.build_meta")
+       .replace("name='x'", "name='my.pkg'"))
 
 
 @pytest.mark.req("SETUP-AUTO")
@@ -130,9 +132,10 @@ def test_no_version_is_invented(tmp_path):
 
 
 @pytest.mark.req("SETUP-AUTO")
-def test_the_detected_command_carries_the_version_and_an_explicit_one_does_not(tmp_path, monkeypatch):
+@pytest.mark.parametrize("backend", ["hatchling.build", "flit_scm:buildapi"])  # neither passes the name on
+def test_the_detected_command_carries_the_version_and_an_explicit_one_does_not(tmp_path, monkeypatch, backend):
     monkeypatch.setattr(config, "INSTALL_COMMAND", None)
-    tree = _tagged(tmp_path, SCM.replace("setuptools-scm", "hatch-vcs"), "v4.0")
+    tree = _tagged(tmp_path, SCM.replace("setuptools.build_meta", backend), "v4.0")
     state = {"source_dir": str(tree), "repo_dir": str(tree), "commit_sha": "HEAD"}
     assert sandbox_install_command(state) == "SETUPTOOLS_SCM_PRETEND_VERSION=4.0 pip install --quiet ."
     assert sandbox_install_command({**state, "install_command": "pip install ."}) == "pip install ."
@@ -176,3 +179,23 @@ def test_a_missing_or_outdated_image_is_built(monkeypatch, labels, builds):
     monkeypatch.setattr(runner, "client", lambda: SimpleNamespace(
         images=SimpleNamespace(get=get, build=lambda **kwargs: built.append(kwargs["tag"]))))
     assert runner.ensure_image() == limits.IMAGE and built == [limits.IMAGE] * builds
+
+
+@pytest.mark.req("SETUP-AUTO")
+@pytest.mark.parametrize("files, wanted", [
+    ({"pyproject.toml": PACKAGE + f"[tool.pytest.ini_options]\naddopts='-q {COV}'\n"}, "pip install --quiet . pytest-cov"),
+    ({"pyproject.toml": PACKAGE + "[tool.pytest.ini_options]\naddopts=['-n', 'auto', '--timeout=5']\n"},
+     "pip install --quiet . pytest-timeout pytest-xdist"),
+    ({"pytest.ini": f"[pytest]\naddopts = -ra\n  {COV}\n"}, "pip install --quiet pytest-cov"),
+    ({"requirements.txt": "", "setup.cfg": f"[tool:pytest]\naddopts={COV} %(x)s\n"}, "pip install --quiet -r requirements.txt pytest-cov"),
+    # pytest reads one file: the one it ignores asks for nothing.
+    ({"pytest.ini": "[pytest]\n", "tox.ini": f"[pytest]\naddopts={COV}\n"}, "true"),
+    # Not the plugin's option, though it looks alike.
+    ({"pytest.ini": "[pytest]\naddopts = -p no:cacheprovider --covers -name\n"}, "true"),
+    # --hash mode refuses an unhashed package, so nothing is added.
+    ({"requirements.txt": "six==1.17.0 --hash=sha256:00\n", "pytest.ini": f"[pytest]\naddopts={COV}\n"},
+     "pip install --quiet -r requirements.txt"),
+    ({"pytest.ini": "not an ini file"}, "true"),
+])
+def test_a_pytest_plugin_the_settings_use_is_installed(tmp_path, files, wanted):
+    assert detect_install(_tree(tmp_path, **files), "3.11") == wanted

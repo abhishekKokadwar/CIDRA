@@ -55,6 +55,20 @@ def test_exit_status_alone_cannot_identify_a_failure(repo, monkeypatch):
     assert "could not identify a failing test" in verdict.reason
 
 
+def test_a_suite_over_the_time_limit_says_so_and_what_to_set(repo, monkeypatch):
+    from cidra.nodes import reproduce
+    from cidra.state import SandboxResult
+
+    slow = SandboxResult(step="test", exit_code=137, stdout_tail="", stderr_tail="", duration_s=300, timed_out=True)
+    monkeypatch.setattr(environment, "prepare_sandbox", lambda state: {})
+    monkeypatch.setattr(environment, "install_deps", lambda state: {})
+    monkeypatch.setattr(reproduce, "reproduce_once", lambda state: {"reproduced": True, "target_tests": [], "repro_results": [slow]})
+    diff = "--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n"
+    verdict = gate.check(str(repo), "HEAD", diff, [])
+    assert verdict.outcome == gate.NOT_REPRODUCED
+    assert "did not finish within 300 seconds" in verdict.reason and "test_command" in verdict.reason
+
+
 def test_a_check_that_could_not_run_says_so_and_claims_nothing(repo, monkeypatch):
     monkeypatch.setattr(environment, "prepare_sandbox", lambda state: {"env_ready": False, "analysis_error": "no Docker"})
     honest = "--- a/calc.py\n+++ b/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n"
