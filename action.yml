@@ -16,6 +16,12 @@ inputs:
     description: 'check-pr mode: post the verdict as a pull request comment, updated on each push (needs pull-requests: write).'
     required: false
     default: 'true'
+  targets:
+    description: >-
+      check-pr mode: the tests the pull request must fix, one pytest node ID per line, for example
+      "tests/test_calc.py::test_add". Tests that already fail on the base for another reason may
+      then stay red. Unset: every test failing on the base must pass.
+    required: false
   api_key:
     description: 'API key for base_url. Needed in fix mode; check-pr mode uses no model.'
     required: false
@@ -111,6 +117,7 @@ runs:
         CIDRA_SOURCE_DIR: ${{ inputs.source_dir }}
         CIDRA_INSTALL_COMMAND: ${{ inputs.install_command }}
         CIDRA_TEST_COMMAND: ${{ inputs.test_command }}
+        CIDRA_TARGETS: ${{ inputs.targets }}
       run: |
         cidra check-pr --out "$RUNNER_TEMP/cidra-verdict.md"
 

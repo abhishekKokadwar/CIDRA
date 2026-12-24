@@ -90,4 +90,15 @@ def check(source: str, sha: str, diff: str, targets: list[str],
         remove_checkout(run_id)
     if state.get("verified"):
         return Verdict(VERIFIED, "", state)
-    return Verdict(NOT_VERIFIED, f"Not verified: {state.get('verify_note')}", state)
+    return Verdict(NOT_VERIFIED, f"Not verified: {state.get('verify_note')}{_unrelated_hint(targets, state)}", state)
+
+
+def _unrelated_hint(asked: list[str], state: Any) -> str:
+    """What to do when the patch fixed some of the base's failures and nobody said
+    which ones it was for: the rest may be old failures the sandbox cannot help."""
+    red = [t for t in state.get("target_tests") or [] if t in (state.get("verify_failing_tests") or [])]
+    fixed = len(state.get("target_tests") or []) - len(red)
+    if asked or not red or not fixed or state.get("regressions"):
+        return ""
+    return (f".\n\n{fixed} of the {fixed + len(red)} tests failing on the base now pass. If the others are unrelated to "
+            "this change, name the tests it is meant to fix: the Action's `targets` input, or `--target`")

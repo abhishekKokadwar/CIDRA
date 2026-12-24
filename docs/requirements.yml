@@ -254,3 +254,7 @@
 - id: VERIFY-DEPS
   title: A patch that changes dependencies is judged in the environment it asks for
   accept: When the diff changes a dependency file, the packages are reinstalled before the tests run, so dropping a needed dependency is not verified and adding a missing one can be. Only declarative files come from the patch; patched Python, setup.py included, never runs in the networked install step.
+
+- id: CHECK-PR-TARGETS
+  title: A pull request can name the tests it fixes
+  accept: The Action's targets input and --target name the tests that must go from failing to passing. Without them every failure on the base is required, and a partial fix is not verified but says how to name its target.

@@ -159,3 +159,27 @@ def test_the_command_in_a_verdict_reproduces_it(repo, tmp_path, monkeypatch):
     finally:
         fix.unlink()
     assert rerun.value.code == 0, command
+
+
+@pytest.mark.req("CHECK-PR-TARGETS")
+def test_an_old_failure_blocks_the_verdict_until_the_target_is_named(repo, tmp_path, monkeypatch):
+    # The base has a second failure this pull request is not about (a tool the sandbox lacks).
+    subprocess.run(["git", "checkout", "-q", "-b", "two-failures", "main"], cwd=repo, check=True)
+    (repo / "test_old.py").write_text("import shutil\n\n\ndef test_needs_a_tool():\n    assert shutil.which('no-such-tool')\n")
+    subprocess.run([*GIT, "add", "-A"], cwd=repo, check=True)
+    subprocess.run([*GIT, "commit", "-q", "-m", "old failure"], cwd=repo, check=True)
+    subprocess.run(["git", "checkout", "-q", "-b", "fix-one"], cwd=repo, check=True)
+    (repo / "calc.py").write_text(PULL_REQUESTS["genuine"]["calc.py"])
+    subprocess.run([*GIT, "commit", "-q", "-am", "fix one"], cwd=repo, check=True)
+    subprocess.run(["git", "checkout", "-q", "main"], cwd=repo, check=True)
+    monkeypatch.delenv("CIDRA_TARGETS", raising=False)
+    output, code, verdict = _check(repo, tmp_path, monkeypatch, "two-failures", "fix-one")
+    assert (output, code) == ("verdict=not_verified\n", 1), verdict
+    assert "1 of the 2 tests failing on the base now pass" in verdict and "`targets` input" in verdict
+
+    named = tmp_path / "named"  # its own output files: check-pr appends
+    named.mkdir()
+    monkeypatch.setenv("CIDRA_TARGETS", "test_calc.py::test_add\n")
+    output, code, verdict = _check(repo, named, monkeypatch, "two-failures", "fix-one")
+    assert (output, code) == ("verdict=verified\n", 0), verdict
+    assert "| `test_old::test_needs_a_tool` | failed | failed |" in verdict  # still shown to the reviewer
