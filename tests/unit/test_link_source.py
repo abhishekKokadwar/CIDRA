@@ -96,3 +96,18 @@ def test_a_package_with_built_extensions_keeps_its_installed_copy(dirs):
 def test_an_install_of_nothing_links_nothing(dirs):
     site, work = dirs
     assert link_source.link(str(site / "missing"), str(work)) == []
+
+
+@pytest.mark.req("SETUP-AUTO")
+def test_a_file_the_build_wrote_inside_the_package_is_set_aside_for_the_checkout(dirs):
+    site, work = dirs
+    (work / "src" / "calcpkg").mkdir(parents=True)
+    (work / "src" / "calcpkg" / "__init__.py").write_text("PATCHED = True\n")
+    (work / "src" / "calcpkg" / "_version.py").write_text("built in place")  # not in the checkout's listing
+    _dist(site, "calcpkg", work.as_uri(), {"calcpkg/__init__.py": "PATCHED = False\n", "calcpkg/_version.py": "v = 1\n",
+                                           "calcpkg/__pycache__/x.pyc": "", "calcpkg/data/t.mo": "m"})
+    checkout = {"src", "src/calcpkg", "src/calcpkg/__init__.py"}
+    assert link_source.link(str(site), str(work), checkout) == ["calcpkg"]
+    aside = site / link_source.GENERATED
+    kept = {p.relative_to(aside).as_posix(): p.read_text() for p in aside.rglob("*") if p.is_file()}
+    assert kept == {"src/calcpkg/_version.py": "v = 1\n", "src/calcpkg/data/t.mo": "m"}  # never the package's own files

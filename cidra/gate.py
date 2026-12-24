@@ -57,7 +57,7 @@ def check(source: str, sha: str, diff: str, targets: list[str],
 
     run_id = f"verify-{uuid.uuid4().hex[:8]}"
     state: Any = {"run_id": run_id, "install_command": install, "test_command": test,
-                  "ci_failing_tests": targets, "commit_sha": sha, "fix_diff": diff}
+                  "ci_failing_tests": targets, "commit_sha": sha, "repo_dir": source, "fix_diff": diff}
     try:
         tree = prepare_checkout(run_id, source, sha)
         state.update(source_dir=str(tree), python_version=workflow_python(tree))

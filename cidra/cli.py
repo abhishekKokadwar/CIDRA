@@ -191,8 +191,10 @@ def _sandbox_log(run_id: str, source: str, sha: str) -> str:
     try:
         tree = prepare_checkout(log_run, source, sha)
         log.info("Running the tests in the sandbox to get the failure log...")
-        with Session(tree, workflow_python(tree)) as session:
-            installed = session.install(sandbox_install_command({"source_dir": str(tree)}))
+        python = workflow_python(tree)
+        with Session(tree, python) as session:
+            installed = session.install(sandbox_install_command(
+                {"source_dir": str(tree), "repo_dir": source, "commit_sha": sha, "python_version": python}))
             if not installed.passed:
                 log.error("Installing dependencies failed (set CIDRA_INSTALL_COMMAND):\n%s",
                           (installed.stdout_tail + installed.stderr_tail)[-2000:])

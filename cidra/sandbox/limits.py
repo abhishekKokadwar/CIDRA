@@ -21,14 +21,21 @@ PYTHON_IMAGES = {
     "3.10": "python:3.10-slim@sha256:d8e262e069903a0b7790cd17a66d5343b2f04b9d9e19dc70f152c50fb511acfe",
     "3.12": "python:3.12-slim@sha256:ddb0207ae1f0356c2b724d740769b0c5f5f51cc54a0525178f721825f78fe74c",
     "3.13": "python:3.13-slim@sha256:2b6e177adb67a564bba97e6f0eab8760a7dc3645582d70277a055a4327a737e5",
+    "3.14": "python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0",
 }
 
 # pytest/coverage for the Pythons the Dockerfile's default pins no longer support.
 TEST_TOOLS = {
     "3.7": "pytest==7.4.4 coverage==7.2.7",
     "3.8": "pytest==8.3.5 coverage==7.6.1",
-    "3.9": "pytest==8.4.2 coverage==7.10.7",
+    "3.9": "pip==25.2 pytest==8.4.2 coverage==7.10.7",
 }
+# Their last pip has no `--group` (dependency groups).
+NO_DEPENDENCY_GROUPS = ("3.7", "3.8")
+
+# The Dockerfile's label. An image built from an older Dockerfile is rebuilt.
+REVISION_LABEL = "cidra.sandbox.revision"
+IMAGE_REVISION = "2"
 
 
 def image_for(python: str | None) -> str:
