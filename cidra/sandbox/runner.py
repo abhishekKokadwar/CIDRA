@@ -21,7 +21,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Sequence
 
 import docker
 from docker.errors import DockerException, ImageNotFound, NotFound
@@ -323,39 +323,34 @@ class Session:
             raise RuntimeError("sandbox session is not open")
         return self.container
 
-    def _workdir_tar(self) -> bytes:
-        """Current /work from the session, so the installer sees applied patches."""
-        blob = b"".join(self._box.get_archive(limits.WORKDIR)[0])
-        # get_archive wraps the dir ("work/..."); re-root so it unpacks into /work.
-        src = tarfile.open(fileobj=io.BytesIO(blob))
-        buf = io.BytesIO()
-        with tarfile.open(fileobj=buf, mode="w") as out:
-            prefix = Path(limits.WORKDIR).name + "/"
-            for member in src.getmembers():
-                if not member.name.startswith(prefix):
-                    continue
-                member.name = member.name[len(prefix) :]
-                if not member.name:
-                    continue
-                out.addfile(member, src.extractfile(member) if member.isfile() else None)
-        return buf.getvalue()
-
-    def install(self, command: str) -> SandboxResult:
+    def install(self, command: str, patched: Sequence[str] = ()) -> SandboxResult:
         """Run the one network-enabled step, then copy its packages in.
 
         Deliberately a separate container: the session container never has
         network, so an LLM patch can never execute with egress. Packages are
         installed to a fixed --target, tarred out, and unpacked into the session,
         where SITE is added to PYTHONPATH by run().
+
+        `patched` names the declarative dependency files (requirements.txt,
+        pyproject.toml) a patch changed. Only those come from the patched tree: a
+        build may run any Python file in the checkout, and patched code must
+        never run where there is network.
         """
         started = time.monotonic()
         installer = None
         try:
             installer = _create(network="bridge", image=self.image)
             installer.start()
-            # Seed from the SESSION, not the host: after apply_patch the session
-            # holds the patched manifest and the host copy is stale.
-            installer.put_archive(limits.WORKDIR, self._workdir_tar())
+            # The checkout as it arrived, from the host: nothing that ran in the
+            # session, and no patch, can have changed it.
+            installer.put_archive(limits.WORKDIR, _tar_bytes(self.source_dir))
+            for path in patched:
+                data = self.read_file(f"{limits.WORKDIR}/{path}")
+                if data is None:  # the patch deleted it
+                    _exec_with_timeout(installer, ["rm", "-f", "--", path], 60, limits.WORKDIR)
+                    continue
+                _exec_with_timeout(installer, ["mkdir", "-p", "--", str(Path(path).parent.as_posix())], 60, limits.WORKDIR)
+                installer.put_archive(limits.WORKDIR, _file_tar(path, data))
             # Snapshot flat and src/ names before the build can generate new files.
             manifest = "/tmp/cidra-checkout"
             snapshot = f"find . -maxdepth 2 -printf '%P\\0' > {manifest} || exit 1"

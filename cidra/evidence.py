@@ -13,7 +13,8 @@ from cidra.junit import junit_id
 from cidra.state import DebugState
 
 MAX_ROWS = 25
-_DEPENDENCY_FILE = re.compile(r"(^|/)(requirements[^/]*\.txt|pyproject\.toml|setup\.py|setup\.cfg)$")
+_DEPENDENCY_FILE = re.compile(r"(^|/)([^/]*requirements[^/]*\.(txt|in)|requirements/[^/]+\.(txt|in)|constraints[^/]*\.txt"
+                              r"|pyproject\.toml|setup\.py|setup\.cfg)$")
 
 
 def _cell(text: object) -> str:
@@ -30,6 +31,13 @@ def dependency_changes(diff: str | None) -> list[str]:
         elif path and _DEPENDENCY_FILE.search(path) and line.startswith("+") and line[1:].strip():
             out.append(f"{path}: {line[1:].strip()}")
     return out
+
+
+def dependency_files(diff: str | None) -> list[str]:
+    """Every dependency file the patch adds, edits, renames or deletes. Unlike
+    dependency_changes, a removed line counts: the old environment still has it."""
+    found = re.findall(r"(?m)^(?:--- a/|\+\+\+ b/|--- |\+\+\+ |rename from |rename to )(.+?)\s*$", diff or "")
+    return sorted({p for p in found if _DEPENDENCY_FILE.search(p)})
 
 
 def test_changes(state: DebugState) -> tuple[list[dict], dict[str, int]]:

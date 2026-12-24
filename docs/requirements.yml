@@ -246,3 +246,7 @@
 - id: G-20
   title: Exported telemetry never carries what the model was shown or said
   accept: The telemetry CIDRA exports (the dashboard's /telemetry.json and the bot's uploaded artifact) holds counts, latency and the validated diagnosis, but no system or user prompt, raw model output or CI log; the full state with prompts is kept only in files git ignores.
+
+- id: VERIFY-DEPS
+  title: A patch that changes dependencies is judged in the environment it asks for
+  accept: When the diff changes a dependency file, the packages are reinstalled before the tests run, so dropping a needed dependency is not verified and adding a missing one can be. Only declarative files come from the patch; patched Python, setup.py included, never runs in the networked install step.
