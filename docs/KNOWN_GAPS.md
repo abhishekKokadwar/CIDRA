@@ -70,6 +70,25 @@ time where the CI does, or ask for tests a wrong fix would fail. Measured the sa
 target, and no further paid runs are planned. It is measured again for agent patches in the
 M7 pilot, as a number to report, not a promise.
 
+### G-27 · What automatic setup does not cover
+**What:** with no configuration CIDRA installs Python packages from the repository's metadata
+and runs `pytest -q`. These still need a person:
+- **System tools and services.** Click's suite needs `less`; the image has none, so 24 of its
+  tests fail on every commit. Name the test under repair with `targets`, or the verdict stays
+  "not verified". There is no way to add an apt package.
+- **Git submodules.** The checkout leaves them empty. tomlkit's suite reads its cases from one
+  and stops at collection.
+- **Versions from git tags in a shallow clone.** Without a tag nothing is guessed and the
+  install stops. Use `fetch-depth: 0`.
+- **A patch to `setup.py`.** It is a program and the install step has network, so CIDRA does not
+  run a patched one: the verdict is "not verified" with that reason. A patch to a declarative
+  file (`pyproject.toml`, `setup.cfg`, requirements) is reinstalled and judged.
+- **Dependency groups on Python 3.7 and 3.8.** Their last pip cannot read them.
+- **Packages with a compiled extension.** Their tests import the copy built from the base commit,
+  so a patch does not reach them and a genuine fix reads "still failing" (`link_source.py`).
+**Found by:** `eval/onboarding`, on public libraries (2026-12-25).
+**Done when:** each is either supported or named in the verdict when it is the cause.
+
 ---
 
 ## Deferred by design (not bugs — scoped out, revisit when the phase arrives)

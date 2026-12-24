@@ -259,9 +259,9 @@ docker build -t cidra-sandbox:base -f cidra/sandbox/Dockerfile cidra/sandbox
 # From a pip install (the Dockerfile ships inside the package):
 docker build -t cidra-sandbox:base "$(python -c 'import cidra, os; print(os.path.join(os.path.dirname(cidra.__file__), "sandbox"))')"
 
-# That image runs Python 3.11. If the repository's workflow asks actions/setup-python
-# for 3.7-3.10, 3.12 or 3.13 (or has a .python-version file), CIDRA builds a matching
-# image the first time it is needed, which takes about a minute.
+# That image runs Python 3.11. If the repository's workflow (actions/setup-python or
+# setup-uv), .python-version file or requires-python asks for another version from 3.7
+# to 3.14, CIDRA builds a matching image on first use, which takes about a minute.
 
 # Run CIDRA against your local repository
 cidra fix
@@ -339,7 +339,19 @@ To protect production branches from compromised dependencies or malicious PRs:
 
 ### Install and test commands
 
-Unless told otherwise, the sandbox installs `requirements.txt` (plus `requirements-dev.txt`, `requirements-test.txt`, `dev-requirements.txt` or `test-requirements.txt` beside it); without one, the package itself from `pyproject.toml` or `setup.py`, with its `test`, `tests`, `testing` or `dev` extra if it declares one; otherwise nothing. It runs `pytest -q`. If your repository does it differently, set them. With the composite action they are the `install_command` and `test_command` inputs; with `cidra action` they are `CIDRA_INSTALL_COMMAND` and `CIDRA_TEST_COMMAND`.
+Unless told otherwise, CIDRA reads the repository's own metadata and runs `pytest -q`:
+
+| The repository has | The sandbox installs |
+|---|---|
+| `requirements.txt` | It, plus `requirements-dev.txt`, `requirements-test.txt`, `dev-requirements.txt` or `test-requirements.txt` beside it. A `src/` package is installed too. |
+| `pyproject.toml` or `setup.py` | The package, with its `test`, `tests`, `testing` or `dev` extra, else the dependency group of that name (Python 3.9 or newer). |
+| A uv project with no build system | Its dependencies and that group. The project is imported from the source tree. |
+| A version kept in git tags (setuptools-scm, hatch-vcs) | As above, with the version from the nearest tag. This needs `fetch-depth: 0`. With no tag, the install stops and says what to set. |
+| None of these | Nothing. |
+
+Dependency groups, uv projects, versions from tags and `requires-python` need a newer commit than the one the [quick start](#quick-start) pins. On that commit, set the command yourself.
+
+If your repository does it differently, set the commands. With the composite action they are the `install_command` and `test_command` inputs; with `cidra action` they are `CIDRA_INSTALL_COMMAND` and `CIDRA_TEST_COMMAND`. CIDRA installs Python packages only: a test that needs a system tool, a database, a git submodule or the network fails in the sandbox.
 
 - **Install** runs with network, in a throwaway container, and must be a single `pip install` of the dependencies: CIDRA appends `--target` to it. Tests import the project from the source tree: when the install puts the project itself in the sandbox (as the default does for `pyproject.toml`), CIDRA points that copy back at the source, so a patch is what runs. Examples: `pip install --quiet -r requirements-dev.txt`, `pip install --quiet pytest httpx`.
 - **Test** runs with no network. Put `2>&1` at the end so the log CIDRA reads includes errors. For a `src/` layout: `PYTHONPATH=src pytest -q 2>&1`.
