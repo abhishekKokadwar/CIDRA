@@ -10,6 +10,8 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from cidra import config
+
 VERIFIED, REFUSED, NOT_VERIFIED, NOT_REPRODUCED, ERROR = "verified", "refused", "not_verified", "not_reproduced", "error"
 
 _HEADLINES = {
@@ -71,6 +73,10 @@ def check(source: str, sha: str, diff: str, targets: list[str],
         if state.get("env_ready") is False:
             return Verdict(ERROR, f"Could not set up the sandbox: {state.get('analysis_error')}", state)
         state.update(reproduce_once(state))
+        if any(run.timed_out for run in state.get("repro_results") or []):
+            return Verdict(NOT_REPRODUCED, f"The tests did not finish within {config.CONTAINER_TIMEOUT} seconds. Set a shorter "
+                                           "test command, such as `pytest -q tests/test_calc.py 2>&1`, in the Action's "
+                                           "test_command or the CLI's CIDRA_TEST_COMMAND.", state)
         if not state.get("reproduced"):
             return Verdict(NOT_REPRODUCED, f"Not reproduced, so there is nothing to verify: {state.get('analysis_error')}", state)
         if not state.get("target_tests"):
