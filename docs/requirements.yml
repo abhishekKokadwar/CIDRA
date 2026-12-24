@@ -258,3 +258,7 @@
 - id: CHECK-PR-TARGETS
   title: A pull request can name the tests it fixes
   accept: The Action's targets input and --target name the tests that must go from failing to passing. Without them every failure on the base is required, and a partial fix is not verified but says how to name its target.
+
+- id: ACTION-RUNS
+  title: The Action's own steps work
+  accept: action.yml's check-pr steps, run in order on a pull_request event, install CIDRA, build the image, set the verdict output, fail the job unless verified, and post one comment equal to the job summary. The inputs reach the check and the token does not.
