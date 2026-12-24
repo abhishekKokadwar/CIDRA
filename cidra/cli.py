@@ -286,7 +286,8 @@ def check_pr_run(args) -> int:
     if not diff.strip():
         verdict = gate.Verdict(gate.NOT_VERIFIED, "The pull request changes nothing.")
     else:
-        verdict = gate.check(source, base, diff, args.target or [])
+        targets = args.target or [t.strip() for t in os.getenv("CIDRA_TARGETS", "").splitlines() if t.strip()]
+        verdict = gate.check(source, base, diff, targets)
     text = verdict.markdown()
     print(text)
     for path in filter(None, (args.out, os.getenv("GITHUB_STEP_SUMMARY"))):
@@ -359,7 +360,7 @@ def main():
     check_parser.add_argument("--head", help="The fix (default: the pull request's head, from the event)")
     check_parser.add_argument("--source", help="Path to the repository (default: CIDRA_SOURCE_DIR, else .)")
     check_parser.add_argument("--target", action="append", help="A test that must go from failing to passing "
-                                                                "(repeatable; default: every test failing on the base)")
+                                                                "(repeatable; default: CIDRA_TARGETS, one per line, else every test failing on the base)")
     check_parser.add_argument("--out", help="Also write the verdict as Markdown to this file")
 
     # 'dashboard' command for local web UI

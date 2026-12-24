@@ -55,6 +55,30 @@ def _args(**kw):
     return argparse.Namespace(**{"base": None, "head": None, "source": None, "target": None, "out": None, **kw})
 
 
+@pytest.mark.req("CHECK-PR-TARGETS")
+def test_the_actions_targets_input_names_the_tests(repo, seen, monkeypatch):
+    path, base, head = repo
+    monkeypatch.setenv("CIDRA_TARGETS", "test_a.py::test_x\n\n  test_b.py::test_y[1 2]  \n")
+    cli.check_pr_run(_args(base=base, head=head, source=str(path)))
+    cli.check_pr_run(_args(base=base, head=head, source=str(path), target=["test_c.py::test_z"]))
+    monkeypatch.setenv("CIDRA_TARGETS", "")  # what the Action passes when the input is unset
+    cli.check_pr_run(_args(base=base, head=head, source=str(path)))
+    assert [c["targets"] for c in seen] == [["test_a.py::test_x", "test_b.py::test_y[1 2]"], ["test_c.py::test_z"], []]
+    action = yaml.safe_load((ROOT / "action.yml").read_text(encoding="utf-8"))
+    step = next(s for s in action["runs"]["steps"] if s.get("id") == "check")
+    assert "targets" in action["inputs"] and step["env"]["CIDRA_TARGETS"] == "${{ inputs.targets }}"
+
+
+@pytest.mark.req("CHECK-PR-TARGETS")
+def test_a_partial_fix_says_how_to_name_its_target():
+    state = {"target_tests": ["t::a", "t::b", "t::c"], "verify_failing_tests": ["t::b", "t::c"]}
+    hint = gate._unrelated_hint([], state)
+    assert "1 of the 3 tests failing on the base now pass" in hint and "`targets`" in hint
+    assert gate._unrelated_hint(["t::a"], state) == ""  # already named
+    assert gate._unrelated_hint([], {**state, "regressions": ["t::d"]}) == ""  # it broke something
+    assert gate._unrelated_hint([], {**state, "verify_failing_tests": state["target_tests"]}) == ""  # it fixed nothing
+
+
 def test_the_pull_requests_base_and_diff_come_from_the_event(repo, seen, monkeypatch, tmp_path):
     path, base, head = repo
     event = tmp_path / "event.json"
