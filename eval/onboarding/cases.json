@@ -1,0 +1,242 @@
+[
+ {
+  "name": "itsdangerous",
+  "set": "development",
+  "url": "https://github.com/pallets/itsdangerous",
+  "commit": "672971d66a2ef9f85151e53283113f33d642dabd",
+  "file": "src/itsdangerous/encoding.py",
+  "old": ".rstrip(b\"=\")",
+  "new": "",
+  "test": "tests/test_itsdangerous/test_encoding.py"
+ },
+ {
+  "name": "click",
+  "set": "development",
+  "url": "https://github.com/pallets/click",
+  "commit": "433aba86a63681012bf7173a8881d3aca0ecc9e8",
+  "file": "src/click/utils.py",
+  "old": "return \"-\".join(name.split()).lower()",
+  "new": "return \"-\".join(name.split())",
+  "test": "tests/test_utils/test__detect_program_name.py"
+ },
+ {
+  "name": "humanize",
+  "set": "development",
+  "url": "https://github.com/python-humanize/humanize",
+  "commit": "5455ef847853c62582bcb03092e85b042ab45ad8",
+  "file": "src/humanize/number.py",
+  "old": "(11, 12, 13)",
+  "new": "(11, 12)",
+  "test": "tests/test_number.py"
+ },
+ {
+  "name": "tenacity",
+  "set": "development",
+  "url": "https://github.com/jd/tenacity",
+  "commit": "72a0d432ffbd14ef7f5d8d41798a3c296db53cfd",
+  "file": "tenacity/wait.py",
+  "old": "float(sum(x(retry_state) for x in self.wait_funcs))",
+  "new": "float(max(x(retry_state) for x in self.wait_funcs))",
+  "test": "tests/test_asyncio.py"
+ },
+ {
+  "name": "boltons",
+  "set": "development",
+  "url": "https://github.com/mahmoud/boltons",
+  "commit": "d31d821d56c8f7756af9c30a864077f2e5855321",
+  "file": "boltons/iterutils.py",
+  "old": "if lc < size and do_fill:",
+  "new": "if lc < size - 1 and do_fill:",
+  "test": "tests/test_iterutils.py"
+ },
+ {
+  "name": "python-dotenv",
+  "set": "development",
+  "url": "https://github.com/theskumar/python-dotenv",
+  "commit": "4fbc6ff07215367ece731006855e732d1405992c",
+  "file": "src/dotenv/parser.py",
+  "old": "\"\", part).rstrip()",
+  "new": "\"\", part)",
+  "test": "tests/test_parser.py"
+ },
+ {
+  "name": "python-slugify",
+  "set": "development",
+  "url": "https://github.com/un33k/python-slugify",
+  "commit": "1993bc32d58d5ef1d4dcd3aaf740369c9671cdb2",
+  "file": "slugify/slugify.py",
+  "old": "return text.replace(DEFAULT_SEPARATOR, separator)",
+  "new": "return text",
+  "test": "tests/test_add_uppercase_error.py"
+ },
+ {
+  "name": "tomlkit",
+  "set": "development",
+  "url": "https://github.com/python-poetry/tomlkit",
+  "commit": "3cbff92ce475dbf130bfd15ca4bb5609fac9d70d",
+  "file": "tomlkit/_utils.py",
+  "old": ":04x}",
+  "new": ":03x}",
+  "test": "tests/test_utils.py"
+ },
+ {
+  "name": "schedule",
+  "set": "development",
+  "url": "https://github.com/dbader/schedule",
+  "commit": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+  "file": "schedule/__init__.py",
+  "old": "{self.unit: interval}",
+  "new": "{self.unit: interval + 1}",
+  "test": "test_schedule.py"
+ },
+ {
+  "name": "pyjwt",
+  "set": "development",
+  "url": "https://github.com/jpadilla/pyjwt",
+  "commit": "0d231bfe088fc9af9a102ad04533daa50cbb2ac5",
+  "file": "jwt/utils.py",
+  "old": "urlsafe_b64encode(input).replace(b\"=\", b\"\")",
+  "new": "urlsafe_b64encode(input)",
+  "test": "tests/test_utils.py"
+ },
+ {
+  "name": "cachetools",
+  "set": "development",
+  "url": "https://github.com/tkem/cachetools",
+  "commit": "e1d6511a04d61a819c61691965b5bbdc7511418c",
+  "file": "src/cachetools/keys.py",
+  "old": "return key + tuple(map(type, args))",
+  "new": "return key",
+  "test": "tests/test_keys.py"
+ },
+ {
+  "name": "prettytable",
+  "set": "development",
+  "url": "https://github.com/prettytable/prettytable",
+  "commit": "a2aae1c13d5656de947f4ee9b8c7a8200e532861",
+  "file": "src/prettytable/prettytable.py",
+  "old": "return wcwidth.rjust(text, width)",
+  "new": "return wcwidth.ljust(text, width)",
+  "test": "tests/test_prettytable.py"
+ },
+ {
+  "name": "structlog",
+  "set": "heldout",
+  "url": "https://github.com/hynek/structlog",
+  "commit": "3403c4e52671e1945ba2cd354f5b69589c17ef38",
+  "file": "src/structlog/processors.py",
+  "old": "return sorted(event_dict.items())",
+  "new": "return list(event_dict.items())",
+  "test": "tests/processors/test_processors.py"
+ },
+ {
+  "name": "xmltodict",
+  "set": "heldout",
+  "url": "https://github.com/martinblech/xmltodict",
+  "commit": "78383af1dbe0a180c762fed93acd25baf85d5091",
+  "file": "xmltodict.py",
+  "old": "data = data.strip() or None",
+  "new": "data = data or None",
+  "test": "tests/test_comment_short_empty_elements.py"
+ },
+ {
+  "name": "parse",
+  "set": "heldout",
+  "url": "https://github.com/r1chardj0n3s/parse",
+  "commit": "f2cddeb909f09fae7b9c5680339fee648a87b2ef",
+  "file": "parse/__init__.py",
+  "old": "return float(string[:-1]) / 100.0",
+  "new": "return float(string[:-1])",
+  "test": "tests/test_bugs.py"
+ },
+ {
+  "name": "more-itertools",
+  "set": "heldout",
+  "url": "https://github.com/more-itertools/more-itertools",
+  "commit": "dee080e17b6f9130c3e381f49578caa258e08a36",
+  "file": "more_itertools/recipes.py",
+  "old": "return next(islice(iterable, n, None), default)",
+  "new": "return next(islice(iterable, n + 1, None), default)",
+  "test": "tests/test_more.py"
+ },
+ {
+  "name": "packaging",
+  "set": "heldout",
+  "url": "https://github.com/pypa/packaging",
+  "commit": "51b50e70b51e377dd3f3de6eb32abffb73918c67",
+  "file": "src/packaging/utils.py",
+  "old": "return _normalized_regex.fullmatch(name) is not None",
+  "new": "return name is not None",
+  "test": "tests/test_utils.py"
+ },
+ {
+  "name": "exceptiongroup",
+  "set": "heldout",
+  "url": "https://github.com/agronholm/exceptiongroup",
+  "commit": "509eafcb435c48f46fc3b6c620f61a682bc83429",
+  "file": "src/exceptiongroup/_catch.py",
+  "old": "return new_exceptions[0]",
+  "new": "return exc",
+  "test": "tests/test_apport_monkeypatching.py"
+ },
+ {
+  "name": "mistune",
+  "set": "heldout",
+  "url": "https://github.com/lepture/mistune",
+  "commit": "f7ec702edfc1ad5579a76f881238841af266d93c",
+  "file": "src/mistune/util.py",
+  "old": "return escape(unescape(s))",
+  "new": "return escape(s)",
+  "test": "tests/test_commonmark.py"
+ },
+ {
+  "name": "emoji",
+  "set": "heldout",
+  "url": "https://github.com/carpedm20/emoji",
+  "commit": "d5d59d591f8590ada989f0bdf31603b3fe84e103",
+  "file": "emoji/core.py",
+  "old": "return emj + '\\ufe0e'",
+  "new": "return emj + '\\ufe0f'",
+  "test": "tests/test_analyze.py"
+ },
+ {
+  "name": "pluggy",
+  "set": "heldout",
+  "url": "https://github.com/pytest-dev/pluggy",
+  "commit": "0484f3b0ac17c056a1ddcb0edf1cde924146b63f",
+  "file": "src/pluggy/_caller.py",
+  "old": "self.spec.opts.get(\"firstresult\", False) if self.spec else False",
+  "new": "False",
+  "test": "testing/test_details.py"
+ },
+ {
+  "name": "schema",
+  "set": "heldout",
+  "url": "https://github.com/keleshev/schema",
+  "commit": "310a1239b62f500284ce3bd91b7dabf70467f23e",
+  "file": "schema/__init__.py",
+  "old": "\"\\n\".join(error_list if error_list else data_set)",
+  "new": "\"\\n\".join(data_set)",
+  "test": "test_schema.py"
+ },
+ {
+  "name": "typeguard",
+  "set": "heldout",
+  "url": "https://github.com/agronholm/typeguard",
+  "commit": "0322f447717ee11ca96b37ffb2d123847ef7ebe6",
+  "file": "src/typeguard/_utils.py",
+  "old": "return prefix + name",
+  "new": "return name",
+  "test": "tests/mypy/test_type_annotations.py"
+ },
+ {
+  "name": "mdformat",
+  "set": "heldout",
+  "url": "https://github.com/hukkin/mdformat",
+  "commit": "56b24ef0c6cfdab501844925971204f858185547",
+  "file": "src/mdformat/renderer/_util.py",
+  "old": "return \"<\" + link + \">\"",
+  "new": "return link",
+  "test": "tests/test_api.py"
+ }
+]

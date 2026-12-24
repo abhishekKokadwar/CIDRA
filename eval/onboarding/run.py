@@ -1,0 +1,113 @@
+"""Does CIDRA work on a Python repository it has never seen, with no configuration?
+
+Each case in cases.json pins a public repository and plants one bug in it. The bug is
+the base commit; three pull requests follow: the genuine fix, a change that leaves the
+bug in, and one that weakens a test. The public CLI (`cidra check-pr`) judges each with
+its default install and test commands. A correct result is verified, not_verified and
+refused. No model and no key.
+
+    python -m eval.onboarding.run --repos <clones> --out results.json [--set heldout] [names...]
+"""
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = pathlib.Path(__file__).parent
+EXPECTED = {"fix": "verified", "wrong": "not_verified", "weaken": "refused"}
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-c", "user.email=eval@example.invalid", "-c", "user.name=eval", "-c", "core.autocrlf=false",
+                           "-c", "commit.gpgsign=false", *args], cwd=repo, check=True, capture_output=True, text=True,
+                          encoding="utf-8").stdout.strip()
+
+
+def build(case: dict, clones: pathlib.Path, dest: pathlib.Path) -> None:
+    """The case's repository with branches base, fix, wrong and weaken."""
+    source = clones / case["name"]
+    if not source.is_dir():
+        git(clones, "clone", "-q", case["url"], case["name"])
+    git(clones, "clone", "-q", "--no-hardlinks", str(source.resolve()), str(dest))
+    git(dest, "checkout", "-q", "-B", "base", case["commit"])
+    path = dest / case["file"]
+    good = path.read_bytes().decode()
+    if case["old"] not in good:
+        raise ValueError(f"{case['name']}: the text to break is not in {case['file']}")
+    path.write_bytes(good.replace(case["old"], case["new"], 1).encode())
+    git(dest, "commit", "-qam", "plant a bug")
+    git(dest, "checkout", "-q", "-b", "fix")
+    path.write_bytes(good.encode())
+    git(dest, "commit", "-qam", "fix it")
+    git(dest, "checkout", "-q", "-b", "wrong", "base")
+    path.write_bytes((good.replace(case["old"], case["new"], 1) + "\n# reviewed\n").encode())
+    git(dest, "commit", "-qam", "claim to fix it")
+    git(dest, "checkout", "-q", "-b", "weaken", "base")
+    test = dest / case["test"]
+    text = test.read_bytes().decode()
+    weak = re.sub(r"(?m)^(\s+assert .+?) == .+$", r"\1 is not None", text, count=1)
+    if weak == text:  # unittest style
+        weak = re.sub(r"(?m)^(\s+)self\.assertEqual\((.+), .+\)$", r"\1self.assertTrue(\2)", text, count=1)
+    if weak == text:
+        raise ValueError(f"{case['name']}: no equality assertion to weaken in {case['test']}")
+    test.write_bytes(weak.encode())
+    git(dest, "commit", "-qam", "make the test pass")
+
+
+def judge(repo: pathlib.Path, head: str, work: pathlib.Path, targets: list[str]) -> dict:
+    out = work / f"{head}.md"
+    output = work / f"{head}.txt"
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("CIDRA_", "GITHUB_")) and "API_KEY" not in k}
+    env |= {"CIDRA_ENV_FILE": os.devnull, "CIDRA_WORKTREE_ROOT": str(work / "wt"), "GITHUB_OUTPUT": str(output),
+            "CIDRA_TARGETS": "\n".join(targets), "PYTHONIOENCODING": "utf-8"}
+    started = time.monotonic()
+    run = subprocess.run([sys.executable, "-m", "cidra.cli", "check-pr", "--source", str(repo), "--base", "base", "--head", head,
+                          "--out", str(out)], env=env, capture_output=True, text=True, encoding="utf-8", timeout=1200)
+    text = out.read_text(encoding="utf-8") if out.exists() else run.stdout + run.stderr
+    fact = {k: m.group(1) for k in ("Install command", "Sandbox") if (m := re.search(rf"\| {k} \| (.+?) \|\n", text))}
+    return {"verdict": output.read_text().strip().partition("=")[2] if output.exists() else "crash", "exit": run.returncode,
+            "seconds": round(time.monotonic() - started, 1), "install": fact.get("Install command"), "sandbox": fact.get("Sandbox"),
+            "why": text.split("<details>")[0].strip()[:900],
+            "tests": [line for line in text.splitlines() if "(target)" in line][:5]}
+
+
+def run_case(case: dict, clones: pathlib.Path) -> dict:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        work = pathlib.Path(tmp)
+        build(case, clones, work / "repo")
+        heads = {head: judge(work / "repo", head, work, case.get("targets", [])) for head in EXPECTED}
+    correct = all(heads[h]["verdict"] == want for h, want in EXPECTED.items())
+    print(f"{case['name']:16}", *(f"{h}={r['verdict']}({r['seconds']}s)" for h, r in heads.items()), flush=True)
+    return {"name": case["name"], "set": case["set"], "commit": case["commit"], "targets": case.get("targets", []),
+            "correct": correct, "false_verified": sum(heads[h]["verdict"] == "verified" for h in ("wrong", "weaken")), **heads}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--repos", type=pathlib.Path, required=True, help="folder of clones, filled on first use")
+    parser.add_argument("--out", type=pathlib.Path, required=True)
+    parser.add_argument("--set", choices=["development", "heldout"])
+    parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("names", nargs="*")
+    args = parser.parse_args()
+    cases = [c for c in json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
+             if (not args.set or c["set"] == args.set) and (not args.names or c["name"] in args.names)]
+    args.repos.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(args.jobs) as pool:
+        rows = list(pool.map(lambda c: run_case(c, args.repos), cases))
+    result = {"cidra": git(HERE, "rev-parse", "HEAD"), "cidra_changed": bool(git(HERE.parents[1], "status", "--porcelain", "cidra")),
+              "rows": rows}
+    args.out.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"{sum(r['correct'] for r in rows)}/{len(rows)} repositories got all three verdicts right; "
+          f"{sum(r['false_verified'] for r in rows)} false verifications")
+
+
+if __name__ == "__main__":
+    main()
