@@ -249,7 +249,7 @@ def scm_version(tree: pathlib.Path, source: str | pathlib.Path | None, sha: str 
     """`VARIABLE=version ` for a project whose build reads its version from git tags
     (setuptools-scm, hatch-vcs), or "". The sandbox has no .git (SR-17), so the
     build cannot; the tags are read here, by the hardened git. The version is the
-    nearest tag, plus the distance and commit when the commit is not the tag itself.
+    nearest tag, plus the number of commits since it ("1.2.3+4").
     With no usable tag (a shallow clone) nothing is guessed: the install says what to set."""
     text = "".join(p.read_text(encoding="utf-8", errors="replace")
                    for name in ("pyproject.toml", "setup.py", "setup.cfg") if (p := pathlib.Path(tree) / name).is_file())
@@ -257,14 +257,14 @@ def scm_version(tree: pathlib.Path, source: str | pathlib.Path | None, sha: str 
         return ""
     try:
         described = git("describe", "--tags", "--long", "--match", "*[0-9]*", sha or "HEAD", cwd=source).stdout.strip()
-        tag, distance, commit = described.rsplit("-", 2)
+        tag, distance, _ = described.rsplit("-", 2)
         # "v1.2.3", "release-1.2.3" and "pkg/v1.2.3" all name 1.2.3.
         found = re.search(r"\d+(\.\d.*|$)", tag)
         version = str(Version(found.group() if found else tag))
     except (subprocess.SubprocessError, OSError, ValueError, InvalidVersion):
         return ""
     if distance != "0" and "+" not in version:
-        version += f"+{distance}.{commit}"
+        version += f"+{distance}"
     name = str((_pyproject(tree).get("project") or {}).get("name") or "")
     # Named, so a dependency built from source keeps its own version. hatch-vcs reads
     # only the general variable.

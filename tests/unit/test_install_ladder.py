@@ -112,7 +112,7 @@ SCM = PACKAGE.replace("flit_core'", "setuptools-scm'", 1).replace("name='x'", "n
     ("v1.2.3", False, r"1\.2\.3"),
     ("my-pkg-1.2.3", False, r"1\.2\.3"),
     ("2.0rc1", False, r"2\.0rc1"),
-    ("v1.2.3", True, r"1\.2\.3\+1\.g[0-9a-f]+"),
+    ("v1.2.3", True, r"1\.2\.3\+1"),
 ])
 def test_a_version_kept_in_git_tags_is_read_from_them(tmp_path, tag, later, expected):
     found = scm_version(_tagged(tmp_path, SCM, tag, later), tmp_path, "HEAD")
