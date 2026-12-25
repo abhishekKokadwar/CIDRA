@@ -100,6 +100,7 @@ if ARGS.stub:
                        "CIDRA_PATCH_GENERATOR": "builtin"})
 
 from cidra import config  # noqa: E402
+from cidra.evidence import dependency_files  # noqa: E402
 from cidra.graph import build_graph  # noqa: E402
 from cidra.integrations import llm  # noqa: E402
 from cidra.nodes.checkout import prepare_checkout, remove_checkout  # noqa: E402
@@ -188,7 +189,10 @@ def held_out_check(fx: dict, sha: str, diff: str | None, ci_env: dict | None = N
                 return {"passed": False, "detail": "the diff did not apply to a clean checkout"}
             if overlay:
                 session.container.put_archive(limits.WORKDIR, _held_out_tar(fx))
-            if not session.install(sandbox_install_command(state)).passed:
+            # The installer starts from the clean checkout: name the dependency files the diff changed.
+            # Never setup.py, a program that would run with network.
+            patched = [p for p in dependency_files(diff) if not p.endswith(".py")]
+            if not session.install(sandbox_install_command(state), patched=patched).passed:
                 return {"passed": False, "detail": "dependency install failed"}
             result = session.run("verify", sandbox_test_command(state))
         tail = (result.stdout_tail or "").strip().splitlines()[-1:] or [""]

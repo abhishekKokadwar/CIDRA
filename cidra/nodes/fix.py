@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, field_validator
 from cidra import config, junit
 from cidra.agents import claude_code_patch
 from cidra.config import PRACTICE_REPO_DIR
+from cidra.evidence import dependency_files
 from cidra.integrations.llm import structured
 from cidra.nodes.environment import env_prefix, sandbox_install_command, sandbox_test_command, session_for
 from cidra.nodes.reproduce import _same_test
@@ -403,18 +404,27 @@ def apply_patch(state: DebugState) -> dict:
 def verify_fix(state: DebugState) -> dict:
     """Sole writer of `verified`. See docs/4_architecture.md §3.1.
 
-    Reinstalls first: a dependency fix changes requirements.txt, and a green run
-    against the old environment would prove nothing.
+    Reinstalls first when the patch changes a dependency file, whoever wrote it: a
+    green run against the old environment would prove nothing. A package the patch
+    dropped would still be there, and one it added would not.
     """
     session = session_for(state["run_id"])
     if session is None or not state.get("patch_applied"):
         return {"verified": False}
 
     results = []
-    if state.get("fix_strategy") == "append_requirement":
-        results.append(session.install(sandbox_install_command(state)))
+    changed = dependency_files(state.get("fix_diff"))
+    if any(pathlib.PurePosixPath(p).name == "setup.py" for p in changed):
+        # setup.py is a program, and the install step is the one with network.
+        return {"verified": False, "verify_note":
+                "the patch changes setup.py, which CIDRA does not run from a patch because installing needs "
+                "network access. Check the dependency change by hand"}
+    if changed or state.get("fix_strategy") == "append_requirement":
+        results.append(session.install(sandbox_install_command(state), patched=changed))
         if not results[-1].passed:
-            return {"verified": False, "verify_results": [*state.get("verify_results", []), *results]}
+            why = (results[-1].stderr_tail.strip() or results[-1].stdout_tail.strip())[-600:]
+            return {"verified": False, "verify_results": [*state.get("verify_results", []), *results],
+                    "verify_note": f"the dependencies do not install after the patch (exit {results[-1].exit_code}): {why}"}
 
     verified_run = session.run("verify", sandbox_test_command(state))
     after, report_error = junit.read_for_verification(session)
