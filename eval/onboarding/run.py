@@ -93,7 +93,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repos", type=pathlib.Path, required=True, help="folder of clones, filled on first use")
     parser.add_argument("--out", type=pathlib.Path, required=True)
-    parser.add_argument("--set", choices=["development", "heldout"])
+    parser.add_argument("--set", choices=["development", "heldout", "heldout2"])
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("names", nargs="*")
     args = parser.parse_args()
