@@ -22,11 +22,9 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: "3.11"
-        cache: pip
-    - run: pip install ".[dev]"
     - run: bash scripts/retry.sh docker build -t cidra-sandbox:base -f cidra/sandbox/Dockerfile cidra/sandbox
     - run: bash scripts/retry.sh git clone --quiet https://github.com/helpmecode69/cidra-practice "$RUNNER_TEMP/cidra-practice"
     - name: F-01, F-02 and N-01 with claude-haiku-4-5

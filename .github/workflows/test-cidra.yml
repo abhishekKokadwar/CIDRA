@@ -11,14 +11,19 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
-  # Nightly on main: catches a break between PRs, such as a new release of an
-  # unpinned dependency (every run installs the newest). Free on a public repo.
+  # Nightly on main, with the newest dependencies: catches a new release that breaks
+  # CIDRA before a user does. Free on a public repo.
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  # Pull requests and pushes test the locked versions, so a red build is the change's
+  # own doing. The nightly and manual runs test the newest ones, which users get.
+  LATEST: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -65,11 +70,10 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: "3.11"
-        cache: pip
-    - run: pip install ".[dev]"
+        latest: ${{ env.LATEST }}
     - name: Lint (ruff; rules in pyproject.toml)
       run: ruff check --output-format=github .
     - name: Type check (mypy; settings in pyproject.toml)
@@ -102,10 +106,10 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: "3.11"
-    - run: bash scripts/retry.sh pip install actionlint-py==1.7.12.25 zizmor==1.33.1
+        latest: ${{ env.LATEST }}
     - run: actionlint
     - run: zizmor --min-severity medium .github action.yml
       env:
@@ -133,11 +137,10 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: ${{ matrix.python }}
-        cache: pip
-    - run: pip install ".[dev]"
+        latest: ${{ env.LATEST }}
     - run: pytest -q tests/unit tests/server
 
   sandbox:
@@ -149,11 +152,10 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: "3.11"
-        cache: pip
-    - run: pip install ".[dev]"
+        latest: ${{ env.LATEST }}
     - run: bash scripts/retry.sh docker build -t cidra-sandbox:base -f cidra/sandbox/Dockerfile cidra/sandbox
     - name: Build pinned BugsInPy smoke environment
       run: |
@@ -198,11 +200,10 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: "3.11"
-        cache: pip
-    - run: pip install ".[dev]"
+        latest: ${{ env.LATEST }}
     - run: bash scripts/retry.sh docker build -t cidra-sandbox:base -f cidra/sandbox/Dockerfile cidra/sandbox
     - run: bash scripts/retry.sh git clone --quiet https://github.com/helpmecode69/cidra-practice "$RUNNER_TEMP/cidra-practice"
     - name: Full pipeline on the practice fixtures (stub model)
@@ -260,12 +261,10 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: "3.11"
-        cache: pip
-    - run: pip install ".[dev]"
-      working-directory: .
+        latest: ${{ env.LATEST }}
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: "22"
@@ -301,21 +300,25 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: "3.11"
-        cache: pip
-    - run: pip install build && python -m build
+        latest: ${{ env.LATEST }}
+    - run: python -m build --no-isolation
     - name: The wheel holds what users need
       run: python scripts/check_package.py dist/*.whl
     - name: Install the wheel in a clean environment
-      run: python -m venv "$RUNNER_TEMP/user" && "$RUNNER_TEMP/user/bin/pip" install --quiet dist/*.whl
+      run: |
+        python -m venv "$RUNNER_TEMP/user"
+        if [ "$LATEST" != true ]; then "$RUNNER_TEMP/user/bin/pip" install --quiet --require-hashes -r requirements.txt; fi
+        "$RUNNER_TEMP/user/bin/pip" install --quiet dist/*.whl
+        "$RUNNER_TEMP/user/bin/pip" check
     - name: The installed package works (CLI, sandbox image, dashboard, cidra action)
       run: bash scripts/smoke_installed.sh "$RUNNER_TEMP/user/bin/python" https://github.com/helpmecode69/cidra-practice
 
   audit:
-    # Known vulnerabilities in what CIDRA depends on: its Python dependencies as
-    # pyproject.toml declares them, and the dashboard's npm packages (high and up).
+    # Known vulnerabilities in what CIDRA depends on: its Python dependencies, locked and
+    # newest, and the dashboard's npm packages (high and up).
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -324,12 +327,13 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: "3.11"
-        cache: pip
-    - run: pip install pip-audit
-    - name: Python dependencies
+        latest: ${{ env.LATEST }}
+    - name: Python dependencies, as locked for CI and the Action
+      run: pip-audit --require-hashes --disable-pip -r requirements-dev.txt
+    - name: Python dependencies, as pip resolves them today
       run: pip-audit .
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
@@ -377,10 +381,10 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: "3.11"
-    - run: pip install coverage
+        latest: ${{ env.LATEST }}
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         pattern: cov-*
@@ -403,10 +407,10 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+    - uses: ./.github/actions/setup-python
       with:
         python-version: "3.11"
-    - run: pip install pyyaml
+        latest: ${{ env.LATEST }}
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         pattern: req-*
