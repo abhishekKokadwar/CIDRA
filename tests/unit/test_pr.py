@@ -214,3 +214,14 @@ def test_verified_fix_still_comments_when_pr_step_fails(monkeypatch):
         "analysis": Analysis(category="missing_dependency", confidence=0.9,
                              evidence="e", proposed_action="p")})
     assert out["pr_url"] is None and out["comment_url"] == "https://gh/c/1"
+
+
+@pytest.mark.parametrize("api, host", [
+    ("https://api.github.com", "github.com"), ("https://ghe.example/api/v3", "ghe.example"),
+    ("https://ghe.example:8443/api/v3", "ghe.example:8443"), ("https://api.github.com.evil.example", "api.github.com.evil.example")])
+def test_the_push_goes_to_the_git_host_of_the_configured_api(api, host, monkeypatch):
+    from cidra import config
+    from cidra.nodes import checkout
+    monkeypatch.setattr(config, "GITHUB_API", api)
+    assert pr._authenticated_remote("o/r", "tok", api) == f"https://x-access-token:tok@{host}/o/r.git"
+    assert checkout.remote_url("o/r") == f"https://{host}/o/r.git"

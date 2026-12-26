@@ -44,7 +44,7 @@ def check(case: pathlib.Path) -> tuple[bool, int]:
         ref = with_files_from(repo, ref, resolve(repo, meta["fix_ref"]), meta["failing_tests_from_fix"])
     log = (case / "raw.log").read_text(encoding="utf-8", errors="replace")
     with tempfile.TemporaryDirectory() as tmp:
-        tarfile.open(fileobj=io.BytesIO(subprocess.check_output(["git", "-C", repo, "archive", ref]))).extractall(tmp)
+        tarfile.open(fileobj=io.BytesIO(subprocess.check_output(["git", "-C", repo, "archive", ref]))).extractall(tmp, filter="data")
         context = _context({"run_id": "visibility", "source_dir": tmp,
                             "error_region": isolate_error({"raw_log": log})["error_region"],
                             "analysis": Analysis(**answers["Analysis"])})

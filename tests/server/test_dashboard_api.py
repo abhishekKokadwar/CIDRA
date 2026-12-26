@@ -14,7 +14,7 @@ from unittest.mock import patch, MagicMock
 import pytest
 from fastapi.testclient import TestClient
 
-from cidra import config
+from cidra import config, history
 from cidra.server import app as appmod
 from cidra.server import settings as settingsmod
 
@@ -239,6 +239,21 @@ def test_approve_run_hitl_gate(client, monkeypatch):
     # Nonexistent run -> 404
     res_404 = client.post("/api/runs/nonexistent/approve")
     assert res_404.status_code == 404
+
+
+@pytest.mark.parametrize("run_id", ["..%5C..%5Coutside", "..%2F..%2Foutside", "%2E%2E%5Coutside"])
+def test_a_run_id_cannot_name_a_file_outside_run_states(client, monkeypatch, tmp_path, run_id):
+    work = tmp_path / "a" / "b"
+    (work / "run_states").mkdir(parents=True)
+    monkeypatch.chdir(work)
+    for folder in (tmp_path, tmp_path / "a", work):
+        (folder / "outside.json").write_text('{"run_id": "outside", "raw": "private"}', encoding="utf-8")
+    assert client.get(f"/api/runs/{run_id}").status_code == 404
+    assert client.post(f"/api/runs/{run_id}/approve").status_code in (404, 405)  # 405: "/" is no part of an id
+    history.save_full_state({"run_id": "../outside"})
+    assert "private" in (work / "outside.json").read_text(encoding="utf-8")  # not overwritten either
+    history.save_full_state({"run_id": "local-1.2_x"})
+    assert client.get("/api/runs/local-1.2_x").json()["run_id"] == "local-1.2_x"
 
 
 # --- API guard: the settings API must not be reachable from another web page ---

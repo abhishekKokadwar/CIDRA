@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Optional
 
 from cidra.git_ops import git
-from cidra.nodes.checkout import prepare_checkout, remove_checkout
+from cidra.nodes.checkout import git_host, prepare_checkout, remove_checkout
 
 log = logging.getLogger("cidra.pr")
 
@@ -32,8 +32,7 @@ def fix_branch_name(run_id: str) -> str:
 
 def _authenticated_remote(repo: str, token: str, api: str) -> str:
     # https://x-access-token:<token>@github.com/owner/name.git
-    host = "github.com" if "api.github.com" in api else api.split("://")[-1]
-    return f"https://x-access-token:{token}@{host}/{repo}.git"
+    return f"https://x-access-token:{token}@{git_host(api)}/{repo}.git"
 
 
 def build_fix_branch(run_id: str, source: str | Path, diff: str,

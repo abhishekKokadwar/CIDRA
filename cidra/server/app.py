@@ -179,12 +179,13 @@ def approve_run(run_id: str):
     if not state:
         raise HTTPException(status_code=404, detail="Run not found")
 
+    logged = run_id.replace("\r", "").replace("\n", "")  # an id from a URL cannot forge a log line
     state["approved_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     try:
         history.save_full_state(cast(DebugState, state))
     except Exception:  # noqa: BLE001 - the response must not depend on the disk
-        log.warning("could not persist approval for run_id=%s", run_id)
-    log.info("HITL approval recorded for run_id=%s", run_id)
+        log.warning("could not persist approval for run_id=%s", logged)
+    log.info("HITL approval recorded for run_id=%s", logged)
     return {
         "status": "approved",
         "run_id": run_id,
