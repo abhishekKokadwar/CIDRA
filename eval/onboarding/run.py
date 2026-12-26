@@ -68,8 +68,12 @@ def judge(repo: pathlib.Path, head: str, work: pathlib.Path, targets: list[str])
     env |= {"CIDRA_ENV_FILE": os.devnull, "CIDRA_WORKTREE_ROOT": str(work / "wt"), "GITHUB_OUTPUT": str(output),
             "CIDRA_TARGETS": "\n".join(targets), "PYTHONIOENCODING": "utf-8"}
     started = time.monotonic()
-    run = subprocess.run([sys.executable, "-m", "cidra.cli", "check-pr", "--source", str(repo), "--base", "base", "--head", head,
-                          "--out", str(out)], env=env, capture_output=True, text=True, encoding="utf-8", timeout=1200)
+    try:
+        run = subprocess.run([sys.executable, "-m", "cidra.cli", "check-pr", "--source", str(repo), "--base", "base", "--head", head,
+                              "--out", str(out)], env=env, capture_output=True, text=True, encoding="utf-8", timeout=1200)
+    except subprocess.TimeoutExpired:  # one slow repository must not lose the others' results
+        return {"verdict": "timeout", "exit": None, "seconds": round(time.monotonic() - started, 1), "install": None,
+                "sandbox": None, "why": "no verdict within 1200 seconds", "tests": []}
     text = out.read_text(encoding="utf-8") if out.exists() else run.stdout + run.stderr
     fact = {k: m.group(1) for k in ("Install command", "Sandbox") if (m := re.search(rf"\| {k} \| (.+?) \|\n", text))}
     return {"verdict": output.read_text().strip().partition("=")[2] if output.exists() else "crash", "exit": run.returncode,
