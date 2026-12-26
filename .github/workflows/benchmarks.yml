@@ -1,0 +1,96 @@
+name: Benchmarks (weekly)
+
+# The full model-free benchmarks, too slow for every pull request (CI runs one case of
+# the first). Each compares with the results in the repository and fails when CIDRA
+# judges a patch worse than it did there. No model and no key.
+on:
+  schedule:
+    - cron: "23 5 * * 0"
+  workflow_dispatch:
+  pull_request:  # a change to the benchmarks themselves
+    paths: [ .github/workflows/benchmarks.yml, "eval/verifier/**", "eval/onboarding/**" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmarks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verifier:
+    name: verifier (20 BugsInPy cases)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: ./.github/actions/setup-python
+      with:
+        python-version: "3.11"
+    - name: Build the pinned Python 3.7 sandbox
+      run: |
+        bash scripts/retry.sh docker build -t cidra-sandbox:py3.7 \
+          --build-arg PYTHON_IMAGE="$(python -c 'from cidra.sandbox.limits import PYTHON_IMAGES; print(PYTHON_IMAGES["3.7"])')" \
+          --build-arg TEST_TOOLS="$(tr '\n' ' ' < eval/verifier/sandbox.txt)" cidra/sandbox
+    - run: python -m eval.verifier.run --suite full --cache "$RUNNER_TEMP/corpus" --out verifier.json
+    - name: Not worse than the recorded run
+      run: |
+        status=0
+        python -m eval.verifier.report verifier.json --out report.md --recorded eval/verifier/full.json || status=$?
+        cat report.md >> "$GITHUB_STEP_SUMMARY"
+        exit "$status"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: verifier
+        path: verifier.json
+        if-no-files-found: ignore
+
+  onboarding:
+    name: unseen repositories (${{ matrix.set }})
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [ heldout, heldout2 ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SET: ${{ matrix.set }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: ./.github/actions/setup-python
+      with:
+        python-version: "3.11"
+    - run: bash scripts/retry.sh docker build -t cidra-sandbox:base cidra/sandbox
+    - name: Not worse than the recorded run
+      shell: bash  # with pipefail, so tee does not hide a failure
+      run: |
+        python -m eval.onboarding.run --repos "$RUNNER_TEMP/repos" --set "$SET" --out onboarding.json \
+          --recorded "eval/onboarding/$SET.json" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: always()
+      with:
+        name: onboarding-${{ matrix.set }}
+        path: onboarding.json
+        if-no-files-found: ignore
+
+  report:
+    needs: [ verifier, onboarding ]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+    - env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        msg="The weekly benchmarks failed on $(date -u +%F): $RUN"
+        open=$(gh issue list --state open --search "in:title Weekly benchmarks failed" --json number --jq '.[0].number')
+        if [ -n "$open" ]; then gh issue comment "$open" --body "$msg"; else gh issue create --title "Weekly benchmarks failed" --body "$msg"; fi

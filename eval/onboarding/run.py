@@ -93,12 +93,21 @@ def run_case(case: dict, clones: pathlib.Path) -> dict:
             "correct": correct, "false_verified": sum(heads[h]["verdict"] == "verified" for h in ("wrong", "weaken")), **heads}
 
 
+def regressions(rows: list[dict], recorded: list[dict]) -> list[str]:
+    """Verdicts that were right in the recorded run and are not now, and any false verification."""
+    now = {r["name"]: r for r in rows}
+    worse = [f"{r['name']} {h}: was {want}, now {now[r['name']][h]['verdict']}" for r in recorded for h, want in EXPECTED.items()
+             if r[h]["verdict"] == want != now[r["name"]][h]["verdict"]]
+    return worse + [f"{r['name']}: a bad patch verified" for r in rows if r["false_verified"]]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repos", type=pathlib.Path, required=True, help="folder of clones, filled on first use")
     parser.add_argument("--out", type=pathlib.Path, required=True)
     parser.add_argument("--set", choices=["development", "heldout", "heldout2"])
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--recorded", type=pathlib.Path, help="an earlier results file; exit 1 if a verdict got worse")
     parser.add_argument("names", nargs="*")
     args = parser.parse_args()
     cases = [c for c in json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
@@ -111,6 +120,8 @@ def main() -> None:
     args.out.write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"{sum(r['correct'] for r in rows)}/{len(rows)} repositories got all three verdicts right; "
           f"{sum(r['false_verified'] for r in rows)} false verifications")
+    if args.recorded and (worse := regressions(rows, json.loads(args.recorded.read_text(encoding="utf-8"))["rows"])):
+        raise SystemExit("worse than the recorded run:\n" + "\n".join(worse))
 
 
 if __name__ == "__main__":

@@ -48,7 +48,8 @@ This file says how changes are made, so the history stays readable and every cha
    `requirements-dev.txt`; the GitHub Action installs those in `requirements.txt`. After changing a
    dependency in `pyproject.toml`, run `bash scripts/lock.sh` (needs `uv`), with `--upgrade` for newer
    versions. A nightly run on `main` installs the newest versions instead, as `pip install cidra`
-   would, and opens an issue when it fails. The two
+   would, and opens an issue when it fails. Once a week `benchmarks.yml` runs the full model-free
+   benchmarks and fails if a verdict got worse. The two
    workflows that use a paid model key, `cidra-bot.yml` (a failed CI run) and the weekly
    `real-model.yml` (about $0.02, capped), start on their own only while the repository variable
    `CIDRA_PAID_RUNS` is `true`, and never for a fork. The paid BugsInPy run is never in CI.

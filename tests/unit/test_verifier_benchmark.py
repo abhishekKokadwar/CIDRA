@@ -6,7 +6,7 @@ import json
 import pytest
 
 from eval.verifier.cases import BUGSINPY, KINDS, MUTATIONS, PILOT, ROOT, edit_tests, independent, metadata
-from eval.verifier.report import decision, render, summarize, truth
+from eval.verifier.report import decision, regressions, render, summarize, truth
 
 pytestmark = pytest.mark.req("M4-BENCHMARK")
 
@@ -144,3 +144,19 @@ def test_published_report_regenerates_from_the_pinned_evidence():
                 assert gate["reproduced"]
                 assert all(gate["repro_junit"][t] == "failed" and gate["verify_junit"][t] == "passed"
                            for t in targets)
+
+
+@pytest.mark.req("BENCHMARKS")
+def test_a_worse_decision_is_a_regression_and_a_better_one_is_not():
+    recorded, now = data(example()), data(example())
+    assert regressions(now, recorded) == []
+    now["cases"][0]["runs"]["mutant"]["cidra"]["verdict"] = "verified"  # a bad patch now passes
+    now["cases"][0]["runs"]["upstream"]["cidra"]["verdict"] = "not_reproduced"  # a good one no longer does
+    assert [line.split(":")[0] for line in regressions(now, recorded)] == ["sample upstream", "sample mutant"]
+    assert regressions(recorded, now) == []
+    undecided = data(example())
+    undecided["cases"][0]["runs"]["mutant"]["cidra"]["verdict"] = "not_reproduced"
+    assert regressions(now, undecided)[1:] == ["sample mutant: was fail/inconclusive, now fail/accept"]
+    full = json.loads((ROOT / "full.json").read_text(encoding="utf-8"))
+    assert regressions(full, full) == []
+    assert len(regressions({"cases": []}, full)) > 40  # a case that did not run is not a pass

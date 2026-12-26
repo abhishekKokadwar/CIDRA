@@ -189,6 +189,10 @@
   title: A network hiccup does not fail CI as if the code were broken
   accept: Every step that downloads (git clone, docker build, npm ci, the Playwright browser install), in the workflows and in the installed-package smoke test, runs through scripts/retry.sh, up to 3 tries with a warning on the run for each retry; no test step does, so a test that fails once fails CI.
 
+- id: BENCHMARKS
+  title: The full benchmarks run without anyone starting them
+  accept: The weekly workflow runs the 20 BugsInPy cases and both held-out repository sets with no model, compares them with the results in the repository, and fails when a right verdict turned wrong or a bad patch verified. A better verdict does not fail it.
+
 - id: CI-WORKFLOWS
   title: The workflows are checked like code
   accept: actionlint and zizmor pass on every workflow and on action.yml; ci-ok waits for every CI job; a change to a file the tests read is never treated as docs only; and no scheduled or failure-triggered job uses a paid model key unless CIDRA_PAID_RUNS is "true", nor runs for a fork.

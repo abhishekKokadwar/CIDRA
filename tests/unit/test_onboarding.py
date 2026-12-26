@@ -65,3 +65,13 @@ def test_the_report_states_the_scores_its_data_gives():
         assert f"| {label} held-out set | {len(before)} of {total} | {len(after)} of {total} |" in report
         right += len(after)
     assert f"on {right} of 23." in (run.HERE.parents[1] / "README.md").read_text(encoding="utf-8")
+
+
+@pytest.mark.req("BENCHMARKS")
+def test_a_worse_verdict_is_a_regression_and_a_better_one_is_not():
+    def row(fix, wrong="not_verified"):
+        return {"name": "x", "fix": {"verdict": fix}, "wrong": {"verdict": wrong}, "weaken": {"verdict": "refused"},
+                "false_verified": int(wrong == "verified")}
+    assert run.regressions([row("verified")], [row("error")]) == []
+    assert run.regressions([row("error")], [row("verified")]) == ["x fix: was verified, now error"]
+    assert "x: a bad patch verified" in run.regressions([row("verified", "verified")], [row("verified", "error")])
