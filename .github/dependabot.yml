@@ -1,19 +1,24 @@
 # Weekly update PRs for each ecosystem CIDRA uses. Each one runs the full CI before
-# it can merge; majors come as their own PRs, so a breaking upgrade stays visible.
+# it can merge; majors come as their own PRs, so a breaking upgrade stays visible. A release
+# waits 7 days first, so a hijacked one is usually pulled before it reaches a PR;
+# security updates do not wait.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups:
       actions-minor: { update-types: [ minor, patch ] }
   - package-ecosystem: pip
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups:
       python-minor: { update-types: [ minor, patch ] }
   - package-ecosystem: npm
     directory: /dashboard
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     groups:
       npm-minor: { update-types: [ minor, patch ] }

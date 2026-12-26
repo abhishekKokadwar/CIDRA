@@ -1,14 +1,22 @@
 name: CIDRA Bot
 
+# Uses a paid model key, so it runs only while the repository variable
+# CIDRA_PAID_RUNS is "true", and only for commits pushed to this repository: a fork's
+# failing CI must not spend the key or reach a job with a write token.
 on:
-  workflow_run:
+  workflow_run:  # zizmor: ignore[dangerous-triggers] own commits only; the commit's code runs only in the sandbox
     workflows: ["CI"]
     types:
       - completed
 
+permissions: {}
+
 jobs:
   debug:
-    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    if: >-
+      vars.CIDRA_PAID_RUNS == 'true'
+      && github.event.workflow_run.conclusion == 'failure'
+      && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -20,6 +28,8 @@ jobs:
     steps:
     # The action itself always runs from the default branch (trusted code).
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
 
     # The commit whose CI failed goes in a subfolder: it is only ever copied
     # into the sandbox, never executed on the runner next to the secrets.
@@ -52,14 +62,3 @@ jobs:
         path: dashboard/public/telemetry.json
         if-no-files-found: ignore
         retention-days: 30
-
-    - name: Trigger Vercel Live Dashboard Rebuild
-      if: always()
-      run: |
-        if [ -n "${{ secrets.VERCEL_DEPLOY_HOOK }}" ]; then
-          echo "Pinging Vercel Deploy Hook..."
-          curl -s -X POST "${{ secrets.VERCEL_DEPLOY_HOOK }}"
-        else
-          echo "VERCEL_DEPLOY_HOOK secret not set, skipping deploy hook."
-        fi
-

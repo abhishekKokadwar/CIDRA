@@ -34,6 +34,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
+        persist-credentials: false
 
     - id: tiers
       env:
@@ -46,8 +47,9 @@ jobs:
         while IFS= read -r f; do
           case "$f" in
             "") ;;
-            docs/requirements.yml) code=true ;;  # what CI must prove: never on the docs path
-            *.md|docs/*|LICENSE|.github/CODEOWNERS|.github/pull_request_template.md|eval/results/*) ;;
+            # What CI must prove, and the README and results whose numbers and commands tests check.
+            docs/requirements.yml|README.md|eval/*|reports/*) code=true ;;
+            *.md|docs/*|LICENSE|.github/CODEOWNERS) ;;
             *) code=true ;;
           esac
         done <<< "$(git diff --name-only "$BASE"...HEAD)"
@@ -61,6 +63,8 @@ jobs:
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: "3.11"
@@ -86,6 +90,27 @@ jobs:
         path: req-unit.json
         if-no-files-found: ignore
 
+  workflows:
+    # The workflows and action.yml themselves: syntax and shell mistakes (actionlint),
+    # and security mistakes such as an unpinned action, a kept token or an injectable
+    # expression (zizmor, which also looks up known-vulnerable actions).
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      with:
+        python-version: "3.11"
+    - run: bash scripts/retry.sh pip install actionlint-py==1.7.12.25 zizmor==1.33.1
+    - run: actionlint
+    - run: zizmor --min-severity medium .github action.yml
+      env:
+        GH_TOKEN: ${{ github.token }}
+
   compat:
     # The Pythons pyproject.toml accepts (>=3.10) and Windows, where people run the
     # CLI. Unit and server tests only: the unit job (3.11, Linux) also lints,
@@ -106,6 +131,8 @@ jobs:
     timeout-minutes: 20
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: ${{ matrix.python }}
@@ -120,6 +147,8 @@ jobs:
     timeout-minutes: 30
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: "3.11"
@@ -167,6 +196,8 @@ jobs:
     timeout-minutes: 30
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: "3.11"
@@ -189,6 +220,8 @@ jobs:
         working-directory: dashboard
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: "22"
@@ -225,6 +258,8 @@ jobs:
         working-directory: dashboard
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: "3.11"
@@ -264,6 +299,8 @@ jobs:
     timeout-minutes: 25
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: "3.11"
@@ -285,6 +322,8 @@ jobs:
     timeout-minutes: 10
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: "3.11"
@@ -316,6 +355,8 @@ jobs:
     name: codeql (${{ matrix.language }})
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: github/codeql-action/init@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee # v4.39.0
       with:
         languages: ${{ matrix.language }}
@@ -334,6 +375,8 @@ jobs:
     timeout-minutes: 10
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: "3.11"
@@ -352,12 +395,14 @@ jobs:
   requirements:
     # Every requirement in docs/requirements.yml has a test that passed in this run
     # (skipped does not count) and every CI job it names passed.
-    needs: [ changes, unit, compat, sandbox, pipeline, frontend, e2e, package, audit, codeql, coverage ]
+    needs: [ changes, unit, workflows, compat, sandbox, pipeline, frontend, e2e, package, audit, codeql, coverage ]
     if: always() && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: "3.11"
@@ -376,7 +421,7 @@ jobs:
         python scripts/check_requirements.py docs/requirements.yml req/*.json --jobs "$jobs"
 
   ci-ok:
-    needs: [ changes, unit, compat, sandbox, pipeline, frontend, e2e, package, audit, codeql, coverage, requirements ]
+    needs: [ changes, unit, workflows, compat, sandbox, pipeline, frontend, e2e, package, audit, codeql, coverage, requirements ]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -391,7 +436,7 @@ jobs:
   nightly-report:
     # A failed nightly run opens an issue (or comments on the open one), so it is
     # seen without watching the Actions tab.
-    needs: [ changes, unit, compat, sandbox, pipeline, frontend, e2e, package, audit, codeql, coverage, requirements ]
+    needs: [ changes, unit, workflows, compat, sandbox, pipeline, frontend, e2e, package, audit, codeql, coverage, requirements ]
     if: always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 5
