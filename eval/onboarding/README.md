@@ -43,6 +43,9 @@ both refused every weakened test (46 of 46).
 
 Raw data: [with setup](heldout2.json), [before](heldout2-main.json).
 
+The files name the commit measured. Those with automatic setup were rebased when they merged, so their
+hashes are not on `main`; the `cidra/` measured in the second set is identical to that at `72af761`.
+
 ### First held-out set
 
 **First run: 4 of 12 repositories got all three verdicts right.** None of the 24 bad

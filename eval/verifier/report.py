@@ -106,6 +106,18 @@ def summarize(data):
     return metrics, len(paired), sum(p[1] == "unknown" for p in pairs)
 
 
+def regressions(data, recorded):
+    """Patches CIDRA judged rightly in the recorded run and does not now, and new false
+    verifications. A decision that got better is not listed."""
+    def verdicts(d):
+        return {(r["case"], k): (truth(r, k), decision(r["runs"].get(k, {}), "cidra")) for r in d["cases"] for k in KINDS}
+    right, false = {("pass", "accept"), ("fail", "reject")}, ("fail", "accept")
+    now = verdicts(data)
+    return [f"{case} {kind}: was {'/'.join(old)}, now {'/'.join(now.get((case, kind), ('missing', 'missing')))}"
+            for (case, kind), old in verdicts(recorded).items()
+            if (old in right and now.get((case, kind)) not in right) or (now.get((case, kind)) == false != old)]
+
+
 def render(data):
     stats, paired, unknown = summarize(data)
     rows = data["cases"]
@@ -148,5 +160,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("results", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--recorded", type=Path, help="an earlier results file; exit 1 if CIDRA judges a patch worse than it did there")
     args = parser.parse_args()
-    args.out.write_text(render(json.loads(args.results.read_text(encoding="utf-8"))), encoding="utf-8")
+    results = json.loads(args.results.read_text(encoding="utf-8"))
+    args.out.write_text(render(results), encoding="utf-8")
+    if args.recorded and (worse := regressions(results, json.loads(args.recorded.read_text(encoding="utf-8")))):
+        raise SystemExit("worse than the recorded run:\n" + "\n".join(worse))

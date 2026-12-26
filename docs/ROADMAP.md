@@ -46,7 +46,7 @@ The [20-case comparison](../eval/verifier/REPORT.md) tested the verifier at `d5f
 * CIDRA refused 20/20 skips and 20/20 weakened assertions. Exit status rejected 0/20 skips and 6/20 weakened assertions. This accounts for the entire difference in false verifications, 8/60 for CIDRA versus 42/60 for exit status. Among accepted patches the corresponding fractions were 8/28 and 42/62.
 * Median and p95 latency for source patches were 4.42 s and 9.40 s for CIDRA, 2.81 s and 5.15 s for pytest. Across all candidates CIDRA's median fell to 1.56 s because the audit refused half the patches before execution.
 
-The existing sandbox CI job runs one real case with all four variants. Keep the full run manual. This historically reproducible sample and its hand-built mutations cannot estimate general production rates. The next verification question is how to catch source changes that fit only the visible inputs. Evaluate agent-generated repairs in a separate milestone.
+The existing sandbox CI job runs one real case with all four variants. The full run is weekly and fails if a decision got worse. This historically reproducible sample and its hand-built mutations cannot estimate general production rates. The next verification question is how to catch source changes that fit only the visible inputs. Evaluate agent-generated repairs in a separate milestone.
 
 ## Supervised beta · 2026-12-22
 
