@@ -41,6 +41,13 @@ def test_each_candidate_is_the_change_it_claims_to_be(tmp_path):
     assert changed("weaken") == ["-    assert add(1, 2) == 3", "+    assert add(1, 2) is not None"]
 
 
+def test_a_check_that_never_ends_is_a_result_not_a_crash(tmp_path, monkeypatch):
+    def slow(*args, **kwargs):
+        raise subprocess.TimeoutExpired("cidra", kwargs["timeout"])
+    monkeypatch.setattr(run.subprocess, "run", slow)
+    assert run.judge(tmp_path, "fix", tmp_path, [])["verdict"] == "timeout"
+
+
 def _score(name, cases):
     rows = json.loads((run.HERE / name).read_text(encoding="utf-8"))["rows"]
     assert {r["name"]: r["commit"] for r in rows} == {c["name"]: c["commit"] for c in CASES if c["set"] == cases}
