@@ -60,7 +60,7 @@ jobs:
         with:
           fetch-depth: 0         # the base commit is needed too
           persist-credentials: false
-      - uses: abhishekKokadwar/CIDRA@77bbf2a8ae91e936165426b2c191541c7d6dc916   # supervised beta
+      - uses: abhishekKokadwar/CIDRA@2cf3f03f77ca26f54a906038ba45b6c9f091fc7e   # supervised beta
         with:
           mode: check-pr
 ```
@@ -88,7 +88,7 @@ Expand **Evidence** to inspect the commit, sandbox image, commands and available
 Use Git, Docker and a fresh Python 3.11 virtual environment outside the CIDRA checkout. Activate it, install the same commit the Action pins and build its sandbox image. The PyPI 0.3.1 release lacks `check-pr`.
 
 ```bash
-pip install "cidra @ git+https://github.com/abhishekKokadwar/CIDRA@77bbf2a8ae91e936165426b2c191541c7d6dc916"
+pip install "cidra @ git+https://github.com/abhishekKokadwar/CIDRA@2cf3f03f77ca26f54a906038ba45b6c9f091fc7e"
 docker build -t cidra-sandbox:base "$(python -c 'import cidra, os; print(os.path.join(os.path.dirname(cidra.__file__), "sandbox"))')"
 ```
 
