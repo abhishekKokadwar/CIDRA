@@ -111,7 +111,7 @@ Dependency installation runs in a separate container with network access. The te
 
 If installation fails, compare the recorded command with your CI setup. Locally, set `CIDRA_INSTALL_COMMAND` and `CIDRA_TEST_COMMAND` before running `check-pr`. For example, a project with a `test` extra can use `export CIDRA_INSTALL_COMMAND="pip install --quiet '.[test]'"`.
 
-The sandbox excludes `.git`. If setuptools-scm cannot determine the version, supply the known version when the project supports it. For version 1.2.3, use `SETUPTOOLS_SCM_PRETEND_VERSION=1.2.3 pip install --quiet .` as the install command. Keep the project's required extras and avoid guessing a version if it affects behavior.
+The sandbox excludes `.git`, so CIDRA takes a setuptools-scm version from the nearest git tag. If there is no tag, supply the known version. For version 1.2.3, use `SETUPTOOLS_SCM_PRETEND_VERSION=1.2.3 pip install --quiet .` as the install command. Keep the project's required extras and avoid guessing a version if it affects behavior.
 
 ---
 
@@ -349,8 +349,6 @@ Unless told otherwise, CIDRA reads the repository's own metadata and runs `pytes
 | A version kept in git tags (setuptools-scm, hatch-vcs) | As above, with the version from the nearest tag. This needs `fetch-depth: 0`. With no tag, the install stops and says what to set. |
 | None of these | Nothing. |
 
-Dependency groups, uv projects, versions from tags and `requires-python` need a newer commit than the one the [quick start](#quick-start) pins. On that commit, set the command yourself.
-
 If your repository does it differently, set the commands. With the composite action they are the `install_command` and `test_command` inputs; with `cidra action` they are `CIDRA_INSTALL_COMMAND` and `CIDRA_TEST_COMMAND`. CIDRA installs Python packages only: a test that needs a system tool, a database, a git submodule or the network fails in the sandbox.
 
 - **Install** runs with network, in a throwaway container, and must be a single `pip install` of the dependencies: CIDRA appends `--target` to it. Tests import the project from the source tree: when the install puts the project itself in the sandbox (as the default does for `pyproject.toml`), CIDRA points that copy back at the source, so a patch is what runs. Examples: `pip install --quiet -r requirements-dev.txt`, `pip install --quiet pytest httpx`.
@@ -358,7 +356,7 @@ If your repository does it differently, set the commands. With the composite act
 
 ### Name the tests a pull request fixes
 
-In `check-pr` mode every test that fails on the base must pass. If some of them fail for another reason, name the ones your pull request is about, one pytest node ID per line. The others may then stay red, and the evidence still lists them. This input needs a newer commit than the one the quick start pins.
+In `check-pr` mode every test that fails on the base must pass. If some of them fail for another reason, name the ones your pull request is about, one pytest node ID per line. The others may then stay red, and the evidence still lists them.
 
 ```yaml
         with:
@@ -439,7 +437,7 @@ flowchart TD
     style Sandbox fill:#0d1117,stroke:#238636,stroke-width:2px,color:#c9d1d9
 ```
 
-Checked by the Docker isolation tests in [tests/integration/test_sandbox.py](tests/integration/test_sandbox.py) and [tests/unit/test_audit.py](tests/unit/test_audit.py).
+Checked by the Docker isolation tests in [tests/integration/test_sandbox.py](tests/integration/test_sandbox.py) and [tests/unit/test_audit.py](tests/unit/test_audit.py). To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ---
 

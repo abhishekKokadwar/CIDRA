@@ -38,7 +38,7 @@ def test_a_paid_key_needs_the_opt_in_and_never_serves_a_fork():
 @pytest.mark.skipif(sys.platform == "win32" or not shutil.which("bash"), reason="CI runs it under Linux bash")
 @pytest.mark.parametrize("path, code", [
     ("docs/ROADMAP.md", "false"), ("CONTRIBUTING.md", "false"), ("LICENSE", "false"),
-    ("README.md", "true"), ("eval/results/run.json", "true"), ("docs/requirements.yml", "true"),
+    ("README.md", "true"), ("SECURITY.md", "true"), ("eval/results/run.json", "true"), ("docs/requirements.yml", "true"),
     ("cidra/gate.py", "true"), (".github/workflows/test-cidra.yml", "true"), ("new-kind-of-file", "true")])
 def test_only_files_no_test_reads_count_as_docs(tmp_path, path, code):
     step, = [s for s in _load("test-cidra.yml")["jobs"]["changes"]["steps"] if s.get("id") == "tiers"]

@@ -53,7 +53,7 @@ jobs:
           case "$f" in
             "") ;;
             # What CI must prove, and the README and results whose numbers and commands tests check.
-            docs/requirements.yml|README.md|eval/*|reports/*) code=true ;;
+            docs/requirements.yml|README.md|SECURITY.md|eval/*|reports/*) code=true ;;
             *.md|docs/*|LICENSE|.github/CODEOWNERS) ;;
             *) code=true ;;
           esac
