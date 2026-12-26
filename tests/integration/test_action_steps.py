@@ -57,6 +57,7 @@ def runner(tmp_path_factory):
                              'while [ $# -gt 0 ]; do [ "$1" != --body-file ] || cp "$2" "$GH_LOG.body"; shift; done\n')
     (fake / "gh").chmod(0o755)
     env = {k: v for k, v in os.environ.items() if not k.startswith(("CIDRA_", "PYTHON", "GITHUB_")) and "API_KEY" not in k}
+    env["GITHUB_ACTION_PATH"] = str(ROOT)  # GitHub sets it for every step of an action
     env["PATH"] = f"{fake}:{home / 'venv' / 'bin'}:{env['PATH']}"
     for name in ("Install CIDRA", "Pull Docker Base Image"):
         done = _step(name, env, home, {})

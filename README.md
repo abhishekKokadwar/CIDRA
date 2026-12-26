@@ -344,6 +344,17 @@ Unless told otherwise, the sandbox installs `requirements.txt` (plus `requiremen
 - **Install** runs with network, in a throwaway container, and must be a single `pip install` of the dependencies: CIDRA appends `--target` to it. Tests import the project from the source tree: when the install puts the project itself in the sandbox (as the default does for `pyproject.toml`), CIDRA points that copy back at the source, so a patch is what runs. Examples: `pip install --quiet -r requirements-dev.txt`, `pip install --quiet pytest httpx`.
 - **Test** runs with no network. Put `2>&1` at the end so the log CIDRA reads includes errors. For a `src/` layout: `PYTHONPATH=src pytest -q 2>&1`.
 
+### Name the tests a pull request fixes
+
+In `check-pr` mode every test that fails on the base must pass. If some of them fail for another reason, name the ones your pull request is about, one pytest node ID per line. The others may then stay red, and the evidence still lists them. This input needs a newer commit than the one the quick start pins.
+
+```yaml
+        with:
+          mode: check-pr
+          targets: |
+            tests/test_calc.py::test_add
+```
+
 ### Repository setup for pull requests
 
 - **Never run the failing commit's code on the runner.** A `workflow_run` job has the repository's secrets, even when the failure came from a fork's pull request. CIDRA only copies that code into the sandbox, which has no secrets and no network outside the install step. Do not add steps that install or test it on the runner.
