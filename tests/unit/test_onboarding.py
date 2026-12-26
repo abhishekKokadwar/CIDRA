@@ -13,9 +13,9 @@ pytestmark = pytest.mark.req("SETUP-AUTO")
 CASES = json.loads((run.HERE / "cases.json").read_text(encoding="utf-8"))
 
 
-def test_the_cases_are_pinned_and_split_in_half():
-    assert len({c["name"] for c in CASES}) == len(CASES) == 24
-    assert [c["set"] for c in CASES].count("heldout") == 12
+def test_the_cases_are_pinned_and_keep_their_sets():
+    assert len({c["name"] for c in CASES}) == len(CASES) == 35
+    assert [[c["set"] for c in CASES].count(s) for s in ("development", "heldout", "heldout2")] == [12, 12, 11]
     assert all(re.fullmatch(r"[0-9a-f]{40}", c["commit"]) and c["old"] != c["new"] for c in CASES)
 
 
@@ -41,10 +41,20 @@ def test_each_candidate_is_the_change_it_claims_to_be(tmp_path):
     assert changed("weaken") == ["-    assert add(1, 2) == 3", "+    assert add(1, 2) is not None"]
 
 
-def test_the_report_states_the_held_out_score_it_has_data_for():
-    rows = json.loads((run.HERE / "heldout.json").read_text(encoding="utf-8"))["rows"]
-    assert {r["name"] for r in rows} == {c["name"] for c in CASES if c["set"] == "heldout"}
-    right = sum(all(r[h]["verdict"] == want for h, want in run.EXPECTED.items()) for r in rows)
+def _score(name, cases):
+    rows = json.loads((run.HERE / name).read_text(encoding="utf-8"))["rows"]
+    assert {r["name"]: r["commit"] for r in rows} == {c["name"]: c["commit"] for c in CASES if c["set"] == cases}
+    assert not any(r[h]["verdict"] == "verified" for r in rows for h in ("wrong", "weaken"))
+    assert all(r["weaken"]["verdict"] == "refused" for r in rows)
+    return {r["name"] for r in rows if all(r[h]["verdict"] == want for h, want in run.EXPECTED.items())}
+
+
+def test_the_report_states_the_scores_its_data_gives():
     report = (run.HERE / "README.md").read_text(encoding="utf-8")
-    assert f"first run: {right} of {len(rows)} repositories" in report
-    assert not any(r[h]["verdict"] == "verified" for r in rows for h in ("wrong", "weaken"))  # "None ... verified"
+    right = 0
+    for label, cases, total in (("First", "heldout", 12), ("Second", "heldout2", 11)):
+        before, after = _score(f"{cases}-main.json", cases), _score(f"{cases}.json", cases)
+        assert before <= after  # "It got everything right that the earlier version did"
+        assert f"| {label} held-out set | {len(before)} of {total} | {len(after)} of {total} |" in report
+        right += len(after)
+    assert f"on {right} of 23." in (run.HERE.parents[1] / "README.md").read_text(encoding="utf-8")

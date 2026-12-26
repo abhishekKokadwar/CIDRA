@@ -480,6 +480,8 @@ On 20 BugsInPy cases from Tornado and youtube-dl, both checks accepted all 20 up
 
 The harness measured the baseline separately for the exit-only check. CIDRA reproduced it during verification. Of the 28 patches CIDRA verified, eight failed independent tests. The projects were already known to run in the sandbox, and the faulty patches were constructed for this experiment. These rates depend on that mix. Keep human review in place.
 
+On public repositories it had never seen, with no configuration, CIDRA got all three verdicts right (genuine fix, wrong fix, weakened test) on 9 of 23. It verified none of the bad patches. On most of the others it could not judge the genuine fix until someone names the install command, the test command or the tests. [Method and every result](eval/onboarding/README.md).
+
 [Full comparison and latency](eval/verifier/REPORT.md) · [Reproduce the five-case pilot and full run](eval/verifier/README.md)
 
 ### Measured results

@@ -6,6 +6,38 @@ CIDRA safely diagnoses and repairs CI failures. Start with one solo developer wh
 each proposed repair. Call it **verified** only when the evidence shows the original failure
 was reproduced, every required test passed after the fix, and no new regressions were detected.
 
+## Beta · 2026-12-27
+
+No paid model ran for any of this.
+
+| Change | Evidence |
+|---|---|
+| **A false "verified" is fixed.** A pull request that dropped a needed dependency verified, because the old package was still installed. A change to a declarative dependency file now reinstalls before the tests run. Patched code never runs in the step that has network. | Reproduced on the earlier `main`, then `test_dependency_change_sandbox.py` |
+| **Setup from the repository's own metadata**: `requires-python`, setup-uv, dependency groups, uv applications, versions from git tags, pytest plugins named in `addopts`. | `test_install_ladder.py`, `test_install_ladder_sandbox.py`, [onboarding check](../eval/onboarding/README.md) |
+| **`targets` input**: a pull request can name the tests it fixes when others already fail. | `test_check_pr.py`, `test_check_pr_sandbox.py` |
+| **The Action's own steps are tested**, in order, with only `gh` replaced. **A demo checks itself**: `bash examples/demo.sh` | `test_action_steps.py`, `test_demo.py` |
+
+**Unseen repositories.** With no configuration, automatic setup got all three verdicts right on 4 of 12
+and then 5 of 11 [held-out repositories](../eval/onboarding/README.md); without it the scores were 4 of 12
+and 2 of 11. Neither version verified a bad patch. This is still the weakest part of the beta: expect to
+set `install_command`, `test_command` or `targets` on more than half of new repositories.
+
+**Targeted context retrieval: not promoted.** On the 24 fixable corpus cases, the focused context
+shows the lines the project's own fix changes in 6 and the existing context in 10. The 6 are a
+subset. On five reserved bugs a local 3B model repaired one with focused context and none with the
+baseline, which is too few to tell from chance. Work on it stops here, and it stays off `main`.
+
+**Limits.** [G-27](KNOWN_GAPS.md) lists what automatic setup does not cover. [G-26](KNOWN_GAPS.md)
+still holds: a wrong fix that no test catches is verified. In the benchmark below CIDRA missed 8 of
+20 faulty source changes, the same 8 as plain pytest. Keep the check advisory and review each diff.
+
+**Next.**
+
+1. Move the README and example pin from `77bbf2a` to a commit with these changes. Until then the
+   quick start installs the older version.
+2. Find out why pytest stops while loading the tests of jmespath.py, w3lib, parsel and idna.
+3. Collect verdicts from real pull requests on repositories nobody here chose.
+
 ## Model-free verifier benchmark
 
 The [20-case comparison](../eval/verifier/REPORT.md) tested the verifier at `d5f9d93` on 10 Tornado and 10 youtube-dl bugs. A five-case pilot preceded the full run. All 23 required targets across 20 cases reproduced and passed after the upstream patches. Forty independent tests established red and green controls. All 80 final patch comparisons were scorable. The [raw results](../eval/verifier/full.json) preserve the earlier invalid youtube-dl/2 extractor fixture alongside its corrected run. The [protocol](../eval/verifier/README.md) links both pilot attempts, including the original skip syntax failure.
