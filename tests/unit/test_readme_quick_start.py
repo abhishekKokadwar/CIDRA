@@ -102,3 +102,10 @@ def test_the_action_and_the_cli_install_pin_the_same_commit():
     text = _section("## Quick start")
     assert f'pip install "cidra @ git+https://github.com/abhishekKokadwar/CIDRA@{ref}"' in text
     assert "@main" not in text and not re.search(r"(?m)^pip install cidra\s*$", text)
+
+
+def test_every_third_party_action_users_copy_is_pinned_to_a_commit():
+    for name in ("README.md", "examples/cidra-check.yml"):
+        uses = re.findall(r"uses: ([\w./-]+@\S+)", (ROOT / name).read_text(encoding="utf-8"))
+        others = [u for u in uses if not u.startswith("abhishekKokadwar/CIDRA@")]
+        assert others and all(re.search(r"@[0-9a-f]{40}$", u) for u in others), name
