@@ -194,6 +194,11 @@
   accept: actionlint and zizmor pass on every workflow and on action.yml; ci-ok waits for every CI job; a change to a file the tests read is never treated as docs only; and no scheduled or failure-triggered job uses a paid model key unless CIDRA_PAID_RUNS is "true", nor runs for a fork.
   jobs: [workflows]
 
+- id: LOCKED-DEPS
+  title: CI and the Action install known versions
+  accept: requirements.txt and requirements-dev.txt pin every dependency by version and hash, agree with pyproject.toml on every supported Python and system, and are what pull requests and the GitHub Action install; only the nightly and manual runs install the newest versions.
+  jobs: [unit, package, audit]
+
 - id: LINT
   title: No Python errors, likely bugs or type errors merge
   accept: ruff checks cidra/, scripts/, eval/ and tests/ for pyflakes errors, import and syntax errors and bugbear patterns, and mypy type-checks cidra/ (settings in pyproject.toml); the unit job fails on any finding of either.

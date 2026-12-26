@@ -82,8 +82,10 @@ runs:
     - name: Install CIDRA
       shell: bash
       run: |
-        # The CIDRA at this action's own tag, so the action and the package always match
-        pip install "$GITHUB_ACTION_PATH"
+        # The CIDRA at this action's own commit, with the dependencies locked at that
+        # commit: pinning the action pins everything it installs.
+        pip install --require-hashes -r "$GITHUB_ACTION_PATH/requirements.txt"
+        pip install --no-deps "$GITHUB_ACTION_PATH"
         
     - name: Pull Docker Base Image
       shell: bash

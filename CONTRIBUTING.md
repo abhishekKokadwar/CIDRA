@@ -44,8 +44,11 @@ This file says how changes are made, so the history stays readable and every cha
    has a test tagged `@pytest.mark.req("<id>")` (or, in the dashboard, a test whose title starts with `[<id>]`)
    that ran and passed (skipped does not count), and every
    CI job it names passed. A new requirement or roadmap item goes in that file with the tests that prove it.
-   A push to `main` runs every tier, and so does a nightly run on `main`, which installs the newest
-   versions of the unpinned dependencies; a failed nightly opens an issue. The two
+   A push to `main` runs every tier. Both use the exact dependency versions and hashes in
+   `requirements-dev.txt`; the GitHub Action installs those in `requirements.txt`. After changing a
+   dependency in `pyproject.toml`, run `bash scripts/lock.sh` (needs `uv`), with `--upgrade` for newer
+   versions. A nightly run on `main` installs the newest versions instead, as `pip install cidra`
+   would, and opens an issue when it fails. The two
    workflows that use a paid model key, `cidra-bot.yml` (a failed CI run) and the weekly
    `real-model.yml` (about $0.02, capped), start on their own only while the repository variable
    `CIDRA_PAID_RUNS` is `true`, and never for a fork. The paid BugsInPy run is never in CI.

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,7 +8,7 @@ version = "0.3.2"
 description = "Continuous Integration Debugging and Repair Agent"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 authors = [
     { name = "CIDRA Team" }
 ]
@@ -43,6 +43,12 @@ dev = [
     "ruff>=0.17,<0.18",
     "mypy>=1.13"
 ]
+
+# What only CI needs. requirements.txt (what the GitHub Action installs) and
+# requirements-dev.txt (what CI installs) lock everything here with hashes. After
+# changing a dependency, or to take newer versions, run scripts/lock.sh.
+[dependency-groups]
+ci = ["actionlint-py", "build", "pip-audit", "setuptools>=77.0", "zizmor"]
 
 [project.scripts]
 cidra = "cidra.cli:main"

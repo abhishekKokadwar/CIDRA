@@ -1,0 +1,30 @@
+name: Set up Python and CIDRA
+description: >-
+  Python with CIDRA, its test tools and CI's own, at the exact versions and hashes in
+  requirements-dev.txt. With latest set, the newest versions pyproject.toml allows: what
+  someone running pip install gets today.
+inputs:
+  python-version:
+    description: Python version to set up
+    required: true
+  latest:
+    description: '"true" installs the newest allowed versions instead of the locked ones'
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+        cache-dependency-path: requirements-dev.txt
+    - if: inputs.latest != 'true'
+      shell: bash
+      run: |
+        bash scripts/retry.sh pip install --require-hashes -r requirements-dev.txt
+        pip install --no-deps --no-build-isolation .
+    - if: inputs.latest == 'true'
+      shell: bash
+      run: |
+        python -m pip install --quiet --upgrade pip  # --group needs pip 25.1
+        bash scripts/retry.sh pip install ".[dev]" --group ci
