@@ -31,12 +31,14 @@ baseline, which is too few to tell from chance. Work on it stops here, and it st
 still holds: a wrong fix that no test catches is verified. In the benchmark below CIDRA missed 8 of
 20 faulty source changes, the same 8 as plain pytest. Keep the check advisory and review each diff.
 
+**The quick start pins `2cf3f03`.** On that commit [CI on `main`](https://github.com/abhishekKokadwar/CIDRA/actions/runs/52025637281) and the
+[full model-free benchmarks](https://github.com/abhishekKokadwar/CIDRA/actions/runs/52025649303) passed.
+
 **Next.**
 
-1. Move the README and example pin from `77bbf2a` to a commit with these changes. Until then the
-   quick start installs the older version.
-2. Find out why pytest stops while loading the tests of jmespath.py, w3lib, parsel and idna.
-3. Collect verdicts from real pull requests on repositories nobody here chose.
+1. Make setup work without configuration on more repositories. w3lib, parsel and idna
+   name their test packages in `tox.ini` or the CI workflow, which CIDRA does not read yet.
+2. Collect verdicts from real pull requests on repositories nobody here chose.
 
 ## Model-free verifier benchmark
 
@@ -50,7 +52,7 @@ The existing sandbox CI job runs one real case with all four variants. The full 
 
 ## Supervised beta · 2026-12-22
 
-Use `77bbf2a8ae91e936165426b2c191541c7d6dc916` for the [Action and CLI](../README.md#quick-start).
+This was `77bbf2a8ae91e936165426b2c191541c7d6dc916`, which the quick start pinned until 2026-12-27.
 Keep the check advisory and review each diff, target and regression by hand.
 This is the merged tree of [#115](https://github.com/abhishekKokadwar/CIDRA/pull/115),
 including #112 and #114. The [aligned PR run](https://github.com/abhishekKokadwar/CIDRA/actions/runs/51056667132)
