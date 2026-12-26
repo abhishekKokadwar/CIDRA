@@ -1,7 +1,7 @@
 name: 'CIDRA Debug & Repair'
 description: 'Autonomous CI Debugging and Repair Agent. Diagnoses failures and verifies fixes using a hardened Docker sandbox.'
 branding:
-  icon: 'tool'
+  icon: 'check-circle'
   color: 'green'
 inputs:
   mode:
@@ -83,12 +83,12 @@ runs:
       shell: bash
       run: |
         # The CIDRA at this action's own tag, so the action and the package always match
-        pip install ${{ github.action_path }}
+        pip install "$GITHUB_ACTION_PATH"
         
     - name: Pull Docker Base Image
       shell: bash
       run: |
-        docker build -t cidra-sandbox:base -f ${{ github.action_path }}/cidra/sandbox/Dockerfile ${{ github.action_path }}/cidra/sandbox
+        docker build -t cidra-sandbox:base "$GITHUB_ACTION_PATH/cidra/sandbox"
 
     - name: Run CIDRA
       if: inputs.mode != 'check-pr'

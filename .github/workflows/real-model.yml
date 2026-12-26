@@ -3,7 +3,8 @@ name: Real model (weekly)
 # The whole pipeline with the real model on three practice fixtures: two it must
 # fix (F-01, F-02) and one it must not claim to (N-01). Catches what the stub model
 # in CI cannot: a provider or model change. Costs about $0.02 a week on
-# ANTHROPIC_API_KEY, capped per run; disable the workflow to stop it.
+# ANTHROPIC_API_KEY, capped per run. The schedule runs only while the repository
+# variable CIDRA_PAID_RUNS is "true"; a manual run always starts.
 on:
   schedule:
     - cron: "41 4 * * 1"
@@ -14,10 +15,13 @@ permissions:
 
 jobs:
   measure:
+    if: github.event_name == 'workflow_dispatch' || vars.CIDRA_PAID_RUNS == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
       with:
         python-version: "3.11"

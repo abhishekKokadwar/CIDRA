@@ -30,26 +30,27 @@ This file says how changes are made, so the history stays readable and every cha
    | `chore/` | Build, release, dependencies, CI | `chore/release-0-3-0` |
 
 2. **Keep the branch short-lived.** Before opening a pull request, rebase it on the latest `main`
-   (`git fetch origin && git rebase origin/main`). The telemetry bot commits to `main`, so expect to rebase.
+   (`git fetch origin && git rebase origin/main`).
 3. **Open a pull request** against `main`. Its description says what changed, why, and how it was checked.
 4. **CI must be green** before merging: branch protection requires the `ci-ok` check of
    [test-cidra.yml](.github/workflows/test-cidra.yml). CI is tiered by the files a PR changes:
 
    | PR changes | Runs |
    |---|---|
-   | only docs (`*.md`, `docs/`, `eval/results/`) | nothing but the `ci-ok` gate |
-   | anything else, including `docs/requirements.yml` | unit and server tests; integration tests, adversarial and security suites in the real sandbox; the full pipeline on the 7 practice fixtures with the stub model; the dashboard's lint, component tests and build; browser tests of the dashboard against the real server; the built package installed and run; a dependency audit and CodeQL; then the requirements check |
+   | only docs (`*.md` and `docs/`, except the files below) | nothing but the `ci-ok` gate |
+   | anything else, including `README.md`, `docs/requirements.yml` and `eval/`, which tests read | unit and server tests; the workflows' own checks (actionlint, zizmor); integration tests, adversarial and security suites in the real sandbox; the full pipeline on the 7 practice fixtures with the stub model; the dashboard's lint, component tests and build; browser tests of the dashboard against the real server; the built package installed and run; a dependency audit and CodeQL; then the requirements check |
 
    The requirements check fails unless every requirement in [docs/requirements.yml](docs/requirements.yml)
    has a test tagged `@pytest.mark.req("<id>")` (or, in the dashboard, a test whose title starts with `[<id>]`)
    that ran and passed (skipped does not count), and every
    CI job it names passed. A new requirement or roadmap item goes in that file with the tests that prove it.
    A push to `main` runs every tier, and so does a nightly run on `main`, which installs the newest
-   versions of the unpinned dependencies; a failed nightly opens an issue. Once a week
-   `real-model.yml` runs three practice fixtures with the real model (about $0.02, capped); the
-   paid BugsInPy run is never in CI.
+   versions of the unpinned dependencies; a failed nightly opens an issue. The two
+   workflows that use a paid model key, `cidra-bot.yml` (a failed CI run) and the weekly
+   `real-model.yml` (about $0.02, capped), start on their own only while the repository variable
+   `CIDRA_PAID_RUNS` is `true`, and never for a fork. The paid BugsInPy run is never in CI.
    Third-party Actions are pinned to a commit (a test fails otherwise); Dependabot proposes their
-   updates, and the pip and npm ones, weekly, and each update PR runs the full CI.
+   updates, and the pip and npm ones, weekly, once a release is 7 days old, and each update PR runs the full CI.
    Coverage has floors: the unit, server and integration runs together must cover `cidra/` at least
    as much as `fail_under` in `pyproject.toml`, and the dashboard's component tests at least the
    thresholds in `dashboard/vite.config.js`. Raise a floor when coverage rises; never lower one to
