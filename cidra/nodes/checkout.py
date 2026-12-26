@@ -20,6 +20,7 @@ import shutil
 import stat
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
 
 from cidra import config
 from cidra.git_ops import git
@@ -55,9 +56,14 @@ def source_run_id(run_id: str) -> str:
 def remote_url(repo: str) -> str:
     """The repository's https URL on the configured GitHub host. `repo` is validated
     as owner/name by the first node, so nothing else can be spliced in here."""
-    api = config.GITHUB_API
-    host = "github.com" if "api.github.com" in api else api.split("://")[-1].split("/")[0]
-    return f"https://{host}/{repo}.git"
+    return f"https://{git_host(config.GITHUB_API)}/{repo}.git"
+
+
+def git_host(api: str) -> str:
+    """The host that serves git for a GitHub API URL. GitHub Enterprise serves both from
+    one host (https://ghe.example/api/v3); github.com does not."""
+    host = urlsplit(api).netloc
+    return "github.com" if host == "api.github.com" else host
 
 
 def fetch_commit(run_id: str, repo: str, sha: str, token: str = "") -> Path:

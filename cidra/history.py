@@ -14,6 +14,7 @@ a run that otherwise succeeded.
 
 import json
 import logging
+import os
 import time
 from pathlib import Path
 from typing import Any, Optional, cast
@@ -55,6 +56,14 @@ class StateEncoder(json.JSONEncoder):
             return obj.model_dump()
         return super().default(obj)
 
+def _state_path(run_id: str) -> Optional[Path]:
+    """The run's state file, or None when the id would name a file outside run_states/.
+    The dashboard passes ids from a URL, where Windows also reads `\\` as a separator."""
+    root = os.path.realpath("run_states")
+    path = os.path.normpath(os.path.join(root, f"{run_id}.json"))
+    return Path(path) if path.startswith(root + os.sep) else None
+
+
 def save_full_state(state: DebugState):
     run_id = state.get("run_id")
     if not run_id:
@@ -71,10 +80,11 @@ def save_full_state(state: DebugState):
     except Exception:
         pass
     
-    states_dir = Path("run_states")
-    states_dir.mkdir(exist_ok=True)
-    
-    p = states_dir / f"{run_id}.json"
+    p = _state_path(run_id)
+    if p is None:
+        log.warning("run id %r names no file in run_states; its state is not saved", run_id)
+        return
+    Path("run_states").mkdir(exist_ok=True)
     try:
         with p.open("w", encoding="utf-8") as f:
             json.dump(state_to_save, f, cls=StateEncoder, indent=2)
@@ -82,7 +92,9 @@ def save_full_state(state: DebugState):
         log.warning("could not save full state to %s: %s", p, e)
 
 def load_full_state(run_id: str) -> Optional[dict]:
-    p = Path(f"run_states/{run_id}.json")
+    p = _state_path(run_id)
+    if p is None:
+        return None
     try:
         return json.loads(p.read_text(encoding="utf-8"))
     except (FileNotFoundError, OSError):
