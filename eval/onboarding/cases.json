@@ -238,5 +238,115 @@
   "old": "return \"<\" + link + \">\"",
   "new": "return link",
   "test": "tests/test_api.py"
+ },
+ {
+  "name": "toolz",
+  "set": "heldout2",
+  "url": "https://github.com/pytoolz/toolz",
+  "commit": "451af60dec590a6010e2babdbf391ea8f815122f",
+  "file": "toolz/dicttoolz.py",
+  "old": "lambda x: value, value, factory)",
+  "new": "lambda x: x, value, factory)",
+  "test": "toolz/tests/test_dicttoolz.py"
+ },
+ {
+  "name": "jmespath.py",
+  "set": "heldout2",
+  "url": "https://github.com/jmespath/jmespath.py",
+  "commit": "2812594e69d43098ef60f81f4efc404c071b0418",
+  "file": "jmespath/functions.py",
+  "old": "return math.ceil(arg)",
+  "new": "return math.floor(arg)",
+  "test": "tests/test_search.py"
+ },
+ {
+  "name": "w3lib",
+  "set": "heldout2",
+  "url": "https://github.com/scrapy/w3lib",
+  "commit": "9082174750e5100f9ef73e1f47374edba0e35574",
+  "file": "w3lib/url.py",
+  "old": "f\"{base}#{fragment}\"",
+  "new": "f\"{base}{fragment}\"",
+  "test": "tests/test_url.py"
+ },
+ {
+  "name": "parsel",
+  "set": "heldout2",
+  "url": "https://github.com/scrapy/parsel",
+  "commit": "f458edd33e54dc0986e0a918fafa9a39788f73c3",
+  "file": "parsel/utils.py",
+  "old": "return text[: width - len(suffix)] + suffix",
+  "new": "return text[:width] + suffix",
+  "test": "tests/test_utils.py"
+ },
+ {
+  "name": "tomli",
+  "set": "heldout2",
+  "url": "https://github.com/hukkin/tomli",
+  "commit": "43a86ade8b795c6ef9b4ec53372a607cd1ed426f",
+  "file": "src/tomli/_parser.py",
+  "old": "return parse_hex_char(src, pos, 8)",
+  "new": "return parse_hex_char(src, pos, 4)",
+  "test": "tests/test_misc.py"
+ },
+ {
+  "name": "idna",
+  "set": "heldout2",
+  "url": "https://github.com/kjd/idna",
+  "commit": "f92222c5881d50c9cfe7efcac0bd48c52b177fad",
+  "file": "idna/core.py",
+  "old": "return len(label) <= 63",
+  "new": "return len(label) <= 64",
+  "test": "tests/test_idna.py"
+ },
+ {
+  "name": "marshmallow",
+  "set": "heldout2",
+  "url": "https://github.com/marshmallow-code/marshmallow",
+  "commit": "91094c2c2ce05ac4a1a3f8d4748843e6c928d3a4",
+  "file": "src/marshmallow/utils.py",
+  "old": "return timestamp(value) * 1000",
+  "new": "return timestamp(value)",
+  "test": "tests/test_serialization.py"
+ },
+ {
+  "name": "environs",
+  "set": "heldout2",
+  "url": "https://github.com/sloria/environs",
+  "commit": "4d764074ec74fd2dddb1aac2c2b3f5a907185d3d",
+  "file": "src/environs/__init__.py",
+  "old": "return self._prefix + key if self._prefix and not omit_prefix else key",
+  "new": "return key",
+  "test": "tests/test_environs.py"
+ },
+ {
+  "name": "inflect",
+  "set": "heldout2",
+  "url": "https://github.com/jaraco/inflect",
+  "commit": "2084a52769175d8159474779f7cfa71f08f2f911",
+  "file": "inflect/__init__.py",
+  "old": "return f\"{pre}{plural}{post}\"",
+  "new": "return f\"{plural}{post}\"",
+  "test": "tests/test_pwd.py"
+ },
+ {
+  "name": "glom",
+  "set": "heldout2",
+  "url": "https://github.com/mahmoud/glom",
+  "commit": "fd70d3051a6a1bcb5152ec2d8e2cdc8e852f95e6",
+  "file": "glom/reduction.py",
+  "old": "return itertools.chain.from_iterable(iterator)",
+  "new": "return list(iterator)",
+  "test": "glom/test/test_reduction.py"
+ },
+ {
+  "name": "addict",
+  "set": "heldout2",
+  "url": "https://github.com/mewwts/addict",
+  "commit": "75284f9593dfb929cadd900aff9e35e7c7aec54b",
+  "file": "addict/addict.py",
+  "old": "return type(item)(cls._hook(elem) for elem in item)",
+  "new": "return item",
+  "test": "test_addict.py"
  }
 ]
