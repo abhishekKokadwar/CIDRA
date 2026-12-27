@@ -193,3 +193,21 @@ def test_the_imports_of_a_test_project_count(tmp_path):
     _tree(tmp_path, {"pyproject.toml": "[project]\nname = 'a'\n[dependency-groups]\nall = ['dj-database-url', 'sphinx']\n",
                      "testproj/settings.py": "import dj_database_url\n"})
     assert set(collect(tmp_path)) == {"dj-database-url"}
+
+
+def test_a_step_for_some_matrix_entries_only_is_not_taken(tmp_path):
+    steps = [{"run": "pip install six"}, {"if": "matrix.v == 'v1'", "run": "pip install 'pydantic<2'"}, {"run": "pytest"}]
+    _tree(tmp_path, {".github/workflows/ci.yml": json.dumps({"jobs": {"t": {"steps": steps}}})})
+    assert set(collect(tmp_path)) == {"six"}
+
+
+def test_an_install_that_times_out_is_not_tried_again_in_another_form():
+    ran = []
+
+    class Slow:
+        def install(self, command):
+            ran.append(command)
+            return SandboxResult(step="install", exit_code=124, stdout_tail="", stderr_tail="timed out", duration_s=300, timed_out=True)
+
+    assert install_first_working(Slow(), ["pip install a", "pip install b"])[1].timed_out
+    assert ran == ["pip install a"]

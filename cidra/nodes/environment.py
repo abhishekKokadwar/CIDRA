@@ -394,6 +394,8 @@ def install_first_working(session: Session, commands: list[str]) -> tuple[str, S
     for command in commands:
         result = session.install(command)
         first = first or (command, result)
+        if result.timed_out:
+            return command, result  # the others are as large: say so now, not after three timeouts
         # One test package that cannot be installed here must not cost the others.
         while not result.passed and limits.TEST_DEPS in command and (bad := _uninstallable(session, command, result)):
             session.without |= bad

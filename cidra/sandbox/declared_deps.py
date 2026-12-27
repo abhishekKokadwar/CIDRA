@@ -334,7 +334,9 @@ def _workflows(repo: _Repo) -> list[str]:
             continue
         for job in jobs.values():
             steps = job.get("steps") if isinstance(job, dict) else None
-            runs = [s["run"] for s in steps if isinstance(s, dict) and isinstance(s.get("run"), str)] if isinstance(steps, list) else []
+            # A step for some matrix entries only may pin one of several supported versions.
+            runs = [s["run"] for s in steps if isinstance(s, dict) and isinstance(s.get("run"), str)
+                    and "matrix." not in str(s.get("if"))] if isinstance(steps, list) else []
             if not any(_RUNS_TESTS.search(r) for r in runs):
                 continue
             for line in "\n".join(runs).replace("\\\n", " ").splitlines():
