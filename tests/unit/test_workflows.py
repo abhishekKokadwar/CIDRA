@@ -55,3 +55,12 @@ def test_only_files_no_test_reads_count_as_docs(tmp_path, path, code):
     subprocess.run(["bash", "-e", "-c", step["run"]], cwd=tmp_path, check=True, capture_output=True,
                    env={"PATH": "/usr/bin:/bin", "EVENT": "pull_request", "BASE": base, "GITHUB_OUTPUT": str(out)})
     assert out.read_text().strip() == f"code={code}"
+
+
+def test_dependabot_updates_every_file_that_pins_an_action():
+    root = WORKFLOWS.parents[1]
+    config = yaml.safe_load((root / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+    entry, = [u for u in config["updates"] if u["package-ecosystem"] == "github-actions"]
+    covered = [path for d in entry["directories"] for path in root.glob(f"{d.strip('/')}/action.y*ml".lstrip("/"))]
+    assert "/" in entry["directories"]  # GitHub reads .github/workflows for it too
+    assert set(covered) == {root / "action.yml", *(root / ".github" / "actions").glob("**/action.y*ml")}

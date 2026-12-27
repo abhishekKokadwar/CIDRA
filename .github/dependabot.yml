@@ -5,7 +5,8 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # "/" covers the workflows and action.yml, but not an action in its own folder.
+    directories: [ /, "/.github/actions/*" ]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups:
