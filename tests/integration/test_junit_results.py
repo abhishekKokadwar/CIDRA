@@ -115,14 +115,14 @@ def test_oversized_passing_report_cannot_verify(state):
     before = reproduce_once(state)
     assert before["reproduced"] and before["repro_junit"]["tests.test_calc::test_add"] == "failed"
     session = session_for(state["run_id"])
-    # Include captured stdout in pytest's real passing XML to exceed the 5 MB cap.
+    # Include captured stdout in pytest's real passing XML to exceed the 25 MB cap.
     noisy_fix = FIX.replace("+1,2 @@", "+1,3 @@").replace(
-        "+    return a + b", "+    print('x' * 5000001)\n+    return a + b")
+        "+    return a + b", "+    print('x' * 25000001)\n+    return a + b")
     assert session.apply_patch(noisy_fix).passed
     after = verify_fix({**state, **before, "patch_applied": True,
                         "test_command": "python -m pytest -q -o junit_logging=system-out"})
     assert after["verify_results"][-1].exit_code == 0
-    assert session.run("test", f"test $(wc -c < {limits.JUNIT}) -gt 5000000").passed
+    assert session.run("test", f"test $(wc -c < {limits.JUNIT}) -gt 25000000").passed
     assert after["verified"] is False
     assert after["verify_note"] == "missing post-patch JUnit report"
 
