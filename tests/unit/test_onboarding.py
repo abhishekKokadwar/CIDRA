@@ -14,8 +14,8 @@ CASES = json.loads((run.HERE / "cases.json").read_text(encoding="utf-8"))
 
 
 def test_the_cases_are_pinned_and_keep_their_sets():
-    assert len({c["name"] for c in CASES}) == len(CASES) == 35
-    assert [[c["set"] for c in CASES].count(s) for s in ("development", "heldout", "heldout2")] == [12, 12, 11]
+    assert len({c["name"] for c in CASES}) == len(CASES) == 51
+    assert [[c["set"] for c in CASES].count(s) for s in ("development", "heldout", "heldout2", "heldout3")] == [12, 12, 11, 16]
     assert all(re.fullmatch(r"[0-9a-f]{40}", c["commit"]) and c["old"] != c["new"] for c in CASES)
 
 

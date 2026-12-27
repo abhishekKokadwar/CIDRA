@@ -277,6 +277,10 @@
   title: A repository nobody configured is set up from its own metadata
   accept: The sandbox's Python satisfies requires-python; the install covers the test extra or PEP 735 group, a src/ package beside requirements.txt, a uv application without a build system and a version kept in git tags. Nothing is guessed when the metadata does not say, no repository text enters the command, and a missing or outdated sandbox image is built on first use.
 
+- id: SETUP-DECLARED
+  title: The test packages a repository names anywhere are installed
+  accept: With no install command, CIDRA also installs what tox.ini, the CI jobs that run tests, noxfile.py, Poetry, Hatch, PDM and uv tables, setup.cfg, literal lists in setup.py and test requirements files name, and known test tools the tests import. These files are parsed and never run, and only a plain name, extras, version range and marker passes, in a file pip reads. A patch that drops a named package is judged without it. When the packages clash or the project does not build, a simpler install runs and the evidence says so.
+
 - id: CHECK-PR-TARGETS
   title: A pull request can name the tests it fixes
   accept: The Action's targets input and --target name the tests that must go from failing to passing. Without them every failure on the base is required, and a partial fix is not verified but says how to name its target.

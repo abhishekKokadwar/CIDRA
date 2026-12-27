@@ -65,6 +65,8 @@ class DebugState(TypedDict, total=False):
     python_version: str  # the Python the repo's CI uses; picks the sandbox image
     install_command: str  # operator-supplied; else config.INSTALL_COMMAND, else detected; install_deps records the one it ran
     test_command: str  # operator-supplied override of config.TEST_COMMAND
+    test_packages: dict  # {requirement: where the repository names it}, when CIDRA chose the install
+    setup_note: str  # why a simpler install than the first choice ran
 
     # Ingestion
     raw_log: str  # never sent to the LLM

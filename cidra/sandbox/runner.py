@@ -30,7 +30,7 @@ from docker.models.containers import Container
 from docker.models.networks import Network
 
 from cidra import config
-from cidra.sandbox import keyproxy, limits, link_source
+from cidra.sandbox import declared_deps, keyproxy, limits, link_source
 from cidra.state import SandboxResult, Step
 
 log = logging.getLogger("cidra.sandbox")
@@ -300,7 +300,10 @@ class Session:
     def __enter__(self) -> "Session":
         self.image = ensure_image(self.python)
         self.image_id = client().images.get(self.image).id  # the exact image, for the evidence block
-        self.container = box = _create("none", self.image)
+        # After SITE, so an installed copy still wins: an application that is not a package is
+        # imported from the checkout, as `python -m pytest` would.
+        self.container = box = _create("none", self.image, {
+            "PYTHONPATH": f"{limits.SITE}:{limits.WORKDIR}:{limits.WORKDIR}/src"})
         try:
             box.start()
             box.put_archive(limits.WORKDIR, _tar_bytes(self.source_dir))
@@ -351,8 +354,15 @@ class Session:
             # The checkout as it arrived, from the host: nothing that ran in the
             # session, and no patch, can have changed it.
             installer.put_archive(limits.WORKDIR, _tar_bytes(self.source_dir))
-            for path in patched:
-                data = self.read_file(f"{limits.WORKDIR}/{path}")
+            changed = {path: self.read_file(f"{limits.WORKDIR}/{path}") for path in patched}
+            for name, read in ((limits.TEST_DEPS, declared_deps.collect), (limits.PROJECT_DEPS, declared_deps.runtime),
+                               (limits.LOCKED, declared_deps.locked)):
+                if name in command:
+                    listed = "".join(f"{r}\n" for r in read(self.source_dir, changed))
+                    installer.put_archive("/tmp", _file_tar(Path(name).name, listed.encode()))
+            for path, data in changed.items():
+                if path.endswith(".py"):
+                    continue  # noxfile.py is read above, and never run
                 if data is None:  # the patch deleted it
                     _exec_with_timeout(installer, ["rm", "-f", "--", path], 60, limits.WORKDIR)
                     continue
@@ -443,7 +453,7 @@ class Session:
             timed_out=code is None,
         )
 
-    def read_file(self, path: str, max_bytes: int = 5_000_000) -> Optional[bytes]:
+    def read_file(self, path: str, max_bytes: int = 25_000_000) -> Optional[bytes]:
         """Return the whole file (including b"" for an empty file).
         Return None for a missing, non-regular or oversized file.
         Copied out as an archive, so the output-tail limit of run() does not apply."""

@@ -69,5 +69,12 @@ PRISTINE = "/home/cidra/pristine"
 # pytest's per-test report of the last test run (sandbox_test_command asks for it).
 JUNIT = "/home/cidra/junit.xml"
 
+# What pip reads in the install container: the test packages the repository names anywhere
+# (declared_deps.collect), and its own packages when it cannot be built (declared_deps.runtime).
+TEST_DEPS = "/tmp/cidra-test-packages.txt"
+PROJECT_DEPS = "/tmp/cidra-project-packages.txt"
+# The versions its lock file pins (declared_deps.locked), as pip constraints.
+LOCKED = "/tmp/cidra-locked-versions.txt"
+
 # Output capture — logs go to the LLM, so they are bounded.
 TAIL_BYTES = 16_000

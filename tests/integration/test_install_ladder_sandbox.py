@@ -43,12 +43,12 @@ def test_install_helper_runs_on_python_37(tmp_path):
         assert "Python 3.7" in result.stdout_tail
 
 
-def _run(tmp_path, monkeypatch, run_id, files):
+def _run(tmp_path, monkeypatch, run_id, files, test_command="python -m pytest -q 2>&1"):
     monkeypatch.setattr(config, "INSTALL_COMMAND", None)
     for name, text in files.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text)
-    state = {"run_id": run_id, "source_dir": str(tmp_path), "test_command": "python -m pytest -q 2>&1"}
+    state = {"run_id": run_id, "source_dir": str(tmp_path), "test_command": test_command}
     try:
         state.update(prepare_sandbox(state))
         state.update(install_deps(state))
@@ -115,3 +115,39 @@ def test_a_version_from_git_tags_reaches_the_build(tmp_path, monkeypatch):
     finally:
         close_session("it-ladder-scm")
     assert tests.passed, tests.stdout_tail[-500:]
+
+
+@pytest.mark.req("SETUP-DECLARED")
+def test_a_project_beside_requirements_txt_has_its_command_and_its_test_packages(tmp_path, monkeypatch):
+    state, tests = _run(tmp_path, monkeypatch, "ladder-command", {
+        "requirements.txt": "", "app/__init__.py": "", "app/cli.py": "def main():\n    print('hello')\n",
+        "setup.py": "from setuptools import setup\nsetup(name='app', version='1', packages=['app'],\n"
+                    "      entry_points={'console_scripts': ['app-hello=app.cli:main']})\n",
+        ".github/workflows/ci.yml": "jobs:\n  t:\n    steps:\n      - run: |\n          pip install six\n          pytest\n",
+        "tests/test_cli.py": "import subprocess\n\nimport six\n\n\ndef test_hello():\n"
+                             "    assert six.PY3 and subprocess.check_output(['app-hello'], text=True) == 'hello\\n'\n"})
+    assert tests is not None and tests.passed, state.get("analysis_error") or tests.stdout_tail
+    assert state["test_packages"] == {"six": "the CI workflow"}
+
+
+@pytest.mark.req("SETUP-DECLARED")
+def test_a_project_that_does_not_build_still_gets_its_packages_and_is_imported(tmp_path, monkeypatch):
+    # Two top-level folders: setuptools refuses to guess which one is the package.
+    monkeypatch.setattr(config, "TEST_COMMAND", "pytest -q 2>&1")
+    state, tests = _run(tmp_path, monkeypatch, "ladder-unbuilt", {
+        "pyproject.toml": "[build-system]\nrequires=['setuptools']\nbuild-backend='setuptools.build_meta'\n"
+                          "[project]\nname='shop'\nversion='1'\ndependencies=['six']\n",
+        "shop/__init__.py": "import six\nOK = six.PY3\n", "data/__init__.py": "",
+        "tests/test_shop.py": "from shop import OK\n\n\ndef test_ok():\n    assert OK\n"}, test_command=None)
+    assert tests is not None and tests.passed, state.get("analysis_error") or tests.stdout_tail
+    assert state["setup_note"]
+
+
+@pytest.mark.req("SETUP-DECLARED")
+def test_test_packages_that_clash_with_the_project_do_not_stop_the_install(tmp_path, monkeypatch):
+    state, tests = _run(tmp_path, monkeypatch, "ladder-clash", {
+        "setup.py": "from setuptools import setup\nsetup(name='app', version='1', py_modules=['app'], install_requires=['six==1.16.0'])\n",
+        "app.py": "import six\n", "tox.ini": "[testenv]\ndeps = six==1.17.0\n",
+        "test_app.py": "import app\n\n\ndef test_ok():\n    assert app.six.__version__ == '1.16.0'\n"})
+    assert tests is not None and tests.passed, state.get("analysis_error") or tests.stdout_tail
+    assert state["setup_note"] and "test_packages" not in state

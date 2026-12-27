@@ -14,7 +14,7 @@ from cidra.state import DebugState
 
 MAX_ROWS = 25
 _DEPENDENCY_FILE = re.compile(r"(^|/)([^/]*requirements[^/]*\.(txt|in)|requirements/[^/]+\.(txt|in)|constraints[^/]*\.txt"
-                              r"|pyproject\.toml|setup\.py|setup\.cfg)$")
+                              r"|pyproject\.toml|setup\.py|setup\.cfg|tox\.ini|tox\.toml|hatch\.toml|noxfile\.py)$")
 
 
 def _cell(text: object) -> str:
@@ -106,6 +106,13 @@ def render(state: DebugState) -> list[str]:
         ("Install command", f"`{_cell(sandbox_install_command(state))}`"),
         ("Test command", f"`{_cell(sandbox_test_command(state))}`"),
     ]
+    if packages := state.get("test_packages"):
+        facts.append(("Test packages CIDRA found", "; ".join(
+            f"{', '.join(f'`{_cell(p)}`' for p in names[:15])}{f' and {len(names) - 15} more' if len(names) > 15 else ''} ({where})"
+            for where in dict.fromkeys(packages.values())
+            for names in [[p for p, w in packages.items() if w == where]])))
+    if note := state.get("setup_note"):
+        facts.append(("Setup", _cell(note)))
     if state.get("patch_audit_ok") is not None:
         reasons = state.get("patch_audit_reasons") or []
         facts.append(("Audit gate", "passed" if state["patch_audit_ok"] else "refused: " + "; ".join(map(_cell, reasons[:3]))))

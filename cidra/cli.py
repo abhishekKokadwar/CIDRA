@@ -179,7 +179,8 @@ def _sandbox_log(run_id: str, source: str, sha: str) -> str:
     """
     from cidra.git_ops import git
     from cidra.nodes.checkout import prepare_checkout, remove_checkout
-    from cidra.nodes.environment import sandbox_install_command, sandbox_test_command, workflow_env, workflow_python
+    from cidra.nodes.environment import (install_first_working, sandbox_install_commands, sandbox_test_command, workflow_env,
+                                         workflow_python)
     from cidra.sandbox.runner import Session
 
     try:
@@ -193,7 +194,7 @@ def _sandbox_log(run_id: str, source: str, sha: str) -> str:
         log.info("Running the tests in the sandbox to get the failure log...")
         python = workflow_python(tree)
         with Session(tree, python) as session:
-            installed = session.install(sandbox_install_command(
+            _, installed = install_first_working(session, sandbox_install_commands(
                 {"source_dir": str(tree), "repo_dir": source, "commit_sha": sha, "python_version": python}))
             if not installed.passed:
                 log.error("Installing dependencies failed (set CIDRA_INSTALL_COMMAND):\n%s",
