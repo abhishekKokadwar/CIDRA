@@ -114,6 +114,9 @@ def regressions(rows: list[dict], recorded: list[dict]) -> list[str]:
     now = {r["name"]: r for r in rows}
     worse = [f"{r['name']} {h}: was {want}, now {now[r['name']][h]['verdict']}" for r in recorded for h, want in EXPECTED.items()
              if r[h]["verdict"] == want != now[r["name"]][h]["verdict"]]
+    worse += [f"{r['name']}: pasting the targets block no longer verifies the fix" for r in recorded
+              if r.get("pasted", {}).get("fix") == "verified" and "verified" not in
+              (now[r["name"]]["fix"]["verdict"], now[r["name"]].get("pasted", {}).get("fix", "verified"))]
     return worse + [f"{r['name']}: a bad patch verified" for r in rows if r["false_verified"]]
 
 

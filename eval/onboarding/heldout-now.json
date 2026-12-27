@@ -1,5 +1,5 @@
 {
- "cidra": "c68fe7a28318a2dd677507e8504e5de808e3f315",
+ "cidra": "74c4ffae0071d5c112d4cbed6edf3b913385335a",
  "cidra_changed": false,
  "rows": [
   {
@@ -12,9 +12,9 @@
    "fix": {
     "verdict": "not_reproduced",
     "exit": 1,
-    "seconds": 38.2,
+    "seconds": 12.2,
     "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=26.1.1.dev47 pip install --quiet . --group tests -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
-    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "sandbox": "`cidra-sandbox:base@sha256:bc2888ae6d9bf5dde56eeb4d504f597d923c34146fdd600fb3e319051e040a3f`, Python 3.11, no network while tests run",
     "suggested": [],
     "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nNot reproduced, so there is nothing to verify: not reproduced: the tests pass in the sandbox",
     "tests": []
@@ -22,9 +22,9 @@
    "wrong": {
     "verdict": "not_reproduced",
     "exit": 1,
-    "seconds": 30.3,
+    "seconds": 10.9,
     "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=26.1.1.dev47 pip install --quiet . --group tests -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
-    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "sandbox": "`cidra-sandbox:base@sha256:bc2888ae6d9bf5dde56eeb4d504f597d923c34146fdd600fb3e319051e040a3f`, Python 3.11, no network while tests run",
     "suggested": [],
     "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nNot reproduced, so there is nothing to verify: not reproduced: the tests pass in the sandbox",
     "tests": []
@@ -32,7 +32,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 1.9,
+    "seconds": 1.1,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -50,9 +50,9 @@
    "fix": {
     "verdict": "verified",
     "exit": 0,
-    "seconds": 19.8,
+    "seconds": 12.0,
     "install": "`pip install --quiet '.[test]' -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "sandbox": "`cidra-sandbox:base@sha256:bc2888ae6d9bf5dde56eeb4d504f597d923c34146fdd600fb3e319051e040a3f`, Python 3.11, no network while tests run",
     "suggested": [],
     "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
     "tests": [
@@ -66,9 +66,9 @@
    "wrong": {
     "verdict": "not_verified",
     "exit": 1,
-    "seconds": 23.2,
+    "seconds": 10.4,
     "install": "`pip install --quiet '.[test]' -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "sandbox": "`cidra-sandbox:base@sha256:bc2888ae6d9bf5dde56eeb4d504f597d923c34146fdd600fb3e319051e040a3f`, Python 3.11, no network while tests run",
     "suggested": [],
     "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_xmltodict::test_streaming_text_whitespace, tests.test_xmltodict::test_streaming_matches_nonstreaming, tests.test_xmltodict::test_streaming_random_docs_match_nonstreaming, tests.test_xmltodict::test_streaming_with_comments_and_attrs, tests.test_xmltodict::test_streaming_ignores_parent_data[string-True]",
     "tests": [
@@ -82,7 +82,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 1.7,
+    "seconds": 1.0,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -100,9 +100,9 @@
    "fix": {
     "verdict": "verified",
     "exit": 0,
-    "seconds": 18.0,
+    "seconds": 7.0,
     "install": "`pip install --quiet . pytest-cov -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "sandbox": "`cidra-sandbox:base@sha256:bc2888ae6d9bf5dde56eeb4d504f597d923c34146fdd600fb3e319051e040a3f`, Python 3.11, no network while tests run",
     "suggested": [],
     "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
     "tests": [
@@ -112,9 +112,9 @@
    "wrong": {
     "verdict": "not_verified",
     "exit": 1,
-    "seconds": 18.7,
+    "seconds": 8.1,
     "install": "`pip install --quiet . pytest-cov -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "sandbox": "`cidra-sandbox:base@sha256:bc2888ae6d9bf5dde56eeb4d504f597d923c34146fdd600fb3e319051e040a3f`, Python 3.11, no network while tests run",
     "suggested": [],
     "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_parse::test_numbers",
     "tests": [
@@ -124,7 +124,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 1.7,
+    "seconds": 1.2,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -142,32 +142,27 @@
    "fix": {
     "verdict": "not_reproduced",
     "exit": 1,
-    "seconds": 307.1,
+    "seconds": 303.6,
     "install": "`pip install --quiet . -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "sandbox": "`cidra-sandbox:base@sha256:bc2888ae6d9bf5dde56eeb4d504f597d923c34146fdd600fb3e319051e040a3f`, Python 3.11, no network while tests run",
     "suggested": [],
     "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nThe tests did not finish within 300 seconds. Set a shorter test command, such as `pytest -q tests/test_calc.py 2>&1`, in the Action's test_command or the CLI's CIDRA_TEST_COMMAND.",
     "tests": []
    },
    "wrong": {
-    "verdict": "not_verified",
+    "verdict": "not_reproduced",
     "exit": 1,
-    "seconds": 590.4,
+    "seconds": 304.2,
     "install": "`pip install --quiet . -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "sandbox": "`cidra-sandbox:base@sha256:bc2888ae6d9bf5dde56eeb4d504f597d923c34146fdd600fb3e319051e040a3f`, Python 3.11, no network while tests run",
     "suggested": [],
-    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_recipes.NthTests::test_basic, tests.test_recipes.NthPermutationTests::test_long, tests.test_recipes.PrimeFunctionTests::test_nth_prime_tightened_bound, tests.test_recipes.PrimeFunctionTests::test_primes",
-    "tests": [
-     "| `tests.test_recipes.NthTests::test_basic` (target) | failed | failed |",
-     "| `tests.test_recipes.NthPermutationTests::test_long` (target) | failed | failed |",
-     "| `tests.test_recipes.PrimeFunctionTests::test_nth_prime_tightened_bound` (target) | failed | failed |",
-     "| `tests.test_recipes.PrimeFunctionTests::test_primes` (target) | failed | failed |"
-    ]
+    "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nThe tests did not finish within 300 seconds. Set a shorter test command, such as `pytest -q tests/test_calc.py 2>&1`, in the Action's test_command or the CLI's CIDRA_TEST_COMMAND.",
+    "tests": []
    },
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 2.0,
+    "seconds": 1.3,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -185,9 +180,9 @@
    "fix": {
     "verdict": "verified",
     "exit": 0,
-    "seconds": 136.2,
+    "seconds": 98.4,
     "install": "`pip install --quiet . --group test -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.14@sha256:938efc8505a37c46ca25c0cb355071532083d4d88a80d40a9951deb5deaef3c1`, Python 3.14, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.14@sha256:e52d846e500332b5e79e8437629bc4f9b5857f73ec2df6c22e44413d7354cc2f`, Python 3.14, no network while tests run",
     "suggested": [],
     "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
     "tests": [
@@ -201,9 +196,9 @@
    "wrong": {
     "verdict": "not_verified",
     "exit": 1,
-    "seconds": 133.9,
+    "seconds": 79.3,
     "install": "`pip install --quiet . --group test -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.14@sha256:938efc8505a37c46ca25c0cb355071532083d4d88a80d40a9951deb5deaef3c1`, Python 3.14, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.14@sha256:e52d846e500332b5e79e8437629bc4f9b5857f73ec2df6c22e44413d7354cc2f`, Python 3.14, no network while tests run",
     "suggested": [],
     "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_pylock::test_package_name_validation, tests.test_pylock::test_extras_name_validation, tests.test_pylock::test_validate, tests.test_utils::test_is_normalized_name[Foo-foo], tests.test_utils::test_is_normalized_name[fOo-foo]",
     "tests": [
@@ -217,7 +212,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 3.4,
+    "seconds": 1.2,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -235,9 +230,9 @@
    "fix": {
     "verdict": "verified",
     "exit": 0,
-    "seconds": 20.7,
+    "seconds": 25.0,
     "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=1.3.3.dev2 pip install --quiet '.[test]' -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:b2e79330e12d22d873437b22510741d86fbcdaee6a787148389492bbd66f6e98`, Python 3.8, no network while tests run",
     "suggested": [],
     "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
     "tests": [
@@ -251,9 +246,9 @@
    "wrong": {
     "verdict": "not_verified",
     "exit": 1,
-    "seconds": 18.5,
+    "seconds": 7.4,
     "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=1.3.3.dev2 pip install --quiet '.[test]' -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:b2e79330e12d22d873437b22510741d86fbcdaee6a787148389492bbd66f6e98`, Python 3.8, no network while tests run",
     "suggested": [],
     "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2): `AssertionError: assert 3 == 2`; `AssertionError: assert ExceptionGroup('booboo', [RuntimeError('handled'), RuntimeError('unhandled')]) is ExceptionGroup('booboo', [RuntimeError('unhandled')])`; `AssertionError: assert ValueError('cause') is None`",
     "tests": [
@@ -267,7 +262,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 1.9,
+    "seconds": 1.1,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -285,9 +280,9 @@
    "fix": {
     "verdict": "verified",
     "exit": 0,
-    "seconds": 63.1,
+    "seconds": 17.9,
     "install": "`pip install --quiet . --group test -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
-    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "sandbox": "`cidra-sandbox:base@sha256:bc2888ae6d9bf5dde56eeb4d504f597d923c34146fdd600fb3e319051e040a3f`, Python 3.11, no network while tests run",
     "suggested": [],
     "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
     "tests": [
@@ -301,11 +296,11 @@
    "wrong": {
     "verdict": "not_verified",
     "exit": 1,
-    "seconds": 66.1,
+    "seconds": 19.8,
     "install": "`pip install --quiet . --group test -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
-    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "sandbox": "`cidra-sandbox:base@sha256:bc2888ae6d9bf5dde56eeb4d504f597d923c34146fdd600fb3e319051e040a3f`, Python 3.11, no network while tests run",
     "suggested": [],
-    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_025, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_026, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_027, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_032, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_033",
+    "why": "❌ **Not verified by CIDRA** — the patch introduced a new failure.\n\nNot verified: still failing after the patch: tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_025, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_026, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_027, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_032, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_033",
     "tests": [
      "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_025` (target) | failed | failed |",
      "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_026` (target) | failed | failed |",
@@ -317,7 +312,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 2.2,
+    "seconds": 1.4,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -335,9 +330,9 @@
    "fix": {
     "verdict": "verified",
     "exit": 0,
-    "seconds": 47.6,
+    "seconds": 39.6,
     "install": "`pip install --quiet '.[dev]' -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:b2e79330e12d22d873437b22510741d86fbcdaee6a787148389492bbd66f6e98`, Python 3.8, no network while tests run",
     "suggested": [],
     "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
     "tests": [
@@ -347,9 +342,9 @@
    "wrong": {
     "verdict": "not_verified",
     "exit": 1,
-    "seconds": 49.0,
+    "seconds": 38.9,
     "install": "`pip install --quiet '.[dev]' -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:b2e79330e12d22d873437b22510741d86fbcdaee6a787148389492bbd66f6e98`, Python 3.8, no network while tests run",
     "suggested": [],
     "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_core::test_emojize_variant",
     "tests": [
@@ -359,7 +354,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 2.3,
+    "seconds": 1.4,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -377,9 +372,9 @@
    "fix": {
     "verdict": "not_reproduced",
     "exit": 1,
-    "seconds": 15.7,
+    "seconds": 26.8,
     "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PLUGGY=1.7.1.dev48 pip install --quiet . --group testing -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
-    "sandbox": "`cidra-sandbox:py3.12@sha256:9e237d05768082575ce0d1d5c1d4b541b13f063c87b8abf9a1d4116a50dc56cb`, Python 3.12, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.12@sha256:51356c026de4ae819c7e173d7049fffbda410f761d388b21195baf8af891d08a`, Python 3.12, no network while tests run",
     "suggested": [],
     "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nCIDRA could not identify a failing test in the sandbox report or log.",
     "tests": []
@@ -387,9 +382,9 @@
    "wrong": {
     "verdict": "not_reproduced",
     "exit": 1,
-    "seconds": 12.9,
+    "seconds": 7.6,
     "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PLUGGY=1.7.1.dev48 pip install --quiet . --group testing -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
-    "sandbox": "`cidra-sandbox:py3.12@sha256:9e237d05768082575ce0d1d5c1d4b541b13f063c87b8abf9a1d4116a50dc56cb`, Python 3.12, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.12@sha256:51356c026de4ae819c7e173d7049fffbda410f761d388b21195baf8af891d08a`, Python 3.12, no network while tests run",
     "suggested": [],
     "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nCIDRA could not identify a failing test in the sandbox report or log.",
     "tests": []
@@ -397,7 +392,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 2.0,
+    "seconds": 1.3,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -415,9 +410,9 @@
    "fix": {
     "verdict": "verified",
     "exit": 0,
-    "seconds": 41.4,
+    "seconds": 30.6,
     "install": "`pip install --quiet -r requirements.txt . -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:44ddb4f2ea12e3a56578f851d4155d3a557a8e7ebe22e5d9293a5a12ebee2519`, Python 3.10, no network while tests run",
     "suggested": [],
     "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
     "tests": [
@@ -430,9 +425,9 @@
    "wrong": {
     "verdict": "not_verified",
     "exit": 1,
-    "seconds": 35.6,
+    "seconds": 11.6,
     "install": "`pip install --quiet -r requirements.txt . -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:44ddb4f2ea12e3a56578f851d4155d3a557a8e7ebe22e5d9293a5a12ebee2519`, Python 3.10, no network while tests run",
     "suggested": [],
     "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: test_schema::test_dict_key_error, test_schema::test_wrong_key_reports_key_schema_error, test_schema::test_nice_errors, test_schema::test_error_reporting",
     "tests": [
@@ -445,7 +440,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 2.0,
+    "seconds": 1.2,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -463,9 +458,9 @@
    "fix": {
     "verdict": "verified",
     "exit": 0,
-    "seconds": 34.7,
+    "seconds": 15.7,
     "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_TYPEGUARD=4.7.1.dev1 pip install --quiet . --group test -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:44ddb4f2ea12e3a56578f851d4155d3a557a8e7ebe22e5d9293a5a12ebee2519`, Python 3.10, no network while tests run",
     "suggested": [],
     "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
     "tests": [
@@ -479,9 +474,9 @@
    "wrong": {
     "verdict": "not_verified",
     "exit": 1,
-    "seconds": 36.2,
+    "seconds": 15.2,
     "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_TYPEGUARD=4.7.1.dev1 pip install --quiet . --group test -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:44ddb4f2ea12e3a56578f851d4155d3a557a8e7ebe22e5d9293a5a12ebee2519`, Python 3.10, no network while tests run",
     "suggested": [],
     "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_checkers.TestUnion::test_raw_uniontype_fail, tests.test_checkers.TestType::test_parametrized_fail, tests.test_checkers.TestType::test_union_fail[Type], tests.test_checkers.TestType::test_union_fail[type], tests.test_typechecked.TestSelf::test_self_type_invalid",
     "tests": [
@@ -495,7 +490,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 2.1,
+    "seconds": 1.2,
     "install": null,
     "sandbox": null,
     "suggested": [],
@@ -510,12 +505,16 @@
    "targets": [],
    "correct": false,
    "false_verified": 0,
+   "pasted": {
+    "fix": "verified",
+    "wrong": "not_verified"
+   },
    "fix": {
     "verdict": "not_verified",
     "exit": 1,
-    "seconds": 33.6,
+    "seconds": 37.5,
     "install": "`pip install --quiet . -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.13@sha256:ea0f7b312aab079a5a45cb8f9aa2ac2fa1f5b06c431545983cab8e0614894289`, Python 3.13, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.13@sha256:00f2c18ebc8c8bea0cc71f42d97cceb260c6da489cba10e1f1583663755c2ba1`, Python 3.13, no network while tests run",
     "suggested": [
      "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-keep]",
      "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-no]",
@@ -550,9 +549,9 @@
    "wrong": {
     "verdict": "not_verified",
     "exit": 1,
-    "seconds": 31.7,
+    "seconds": 20.8,
     "install": "`pip install --quiet . -r /tmp/cidra-test-packages.txt`",
-    "sandbox": "`cidra-sandbox:py3.13@sha256:ea0f7b312aab079a5a45cb8f9aa2ac2fa1f5b06c431545983cab8e0614894289`, Python 3.13, no network while tests run",
+    "sandbox": "`cidra-sandbox:py3.13@sha256:00f2c18ebc8c8bea0cc71f42d97cceb260c6da489cba10e1f1583663755c2ba1`, Python 3.13, no network while tests run",
     "suggested": [],
     "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-keep], tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-no], tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-60], tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-keep], tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-no]",
     "tests": [
@@ -566,7 +565,7 @@
    "weaken": {
     "verdict": "refused",
     "exit": 1,
-    "seconds": 1.9,
+    "seconds": 1.2,
     "install": null,
     "sandbox": null,
     "suggested": [],

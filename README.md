@@ -353,7 +353,7 @@ Unless told otherwise, CIDRA reads how the repository tests itself. It runs `pyt
 
 CIDRA parses these files and never runs them to find packages. Only a plain package name with a version range is accepted: an index, a URL or an option is ignored. **Evidence** in the verdict lists each package found this way and the file that named it. One test package that cannot be installed is left out and named there too.
 
-When the setup is not enough, the verdict says what to set: the module pytest could not import, or a `targets` block to paste when the fix works and only other tests stay red.
+When the setup is not enough, the verdict says what to set: the module pytest could not import, or a `targets` block to paste when the fix works and only other tests stay red. The block lists the tests the patch turned green, so check that they are the ones it was meant to fix.
 
 This describes `main`. The commit the [quick start](#quick-start) pins does not read tox, nox, CI jobs or lock files yet.
 
@@ -486,7 +486,7 @@ On 20 BugsInPy cases from Tornado and youtube-dl, both checks accepted all 20 up
 
 The harness measured the baseline separately for the exit-only check. CIDRA reproduced it during verification. Of the 28 patches CIDRA verified, eight failed independent tests. The projects were already known to run in the sandbox, and the faulty patches were constructed for this experiment. These rates depend on that mix. Keep human review in place.
 
-On public repositories it had never seen, with no configuration, CIDRA got all three verdicts right (genuine fix, wrong fix, weakened test) on 10 of 32 packages drawn at random from the 5,000 most downloaded on PyPI. It verified none of the bad patches. Expect to set something once on most new repositories. The most common case is a project whose other tests are already red in the sandbox: the verdict then prints the `targets` to paste. [Method and every result](eval/onboarding/README.md).
+On public repositories it had never seen, with no configuration, CIDRA got all three verdicts right (genuine fix, wrong fix, weakened test) on 10 of 32 packages drawn at random from the 5,000 most downloaded on PyPI. It verified none of the bad patches. Expect to set something once on most new repositories. The most common case is a project whose other tests are already red in the sandbox: the verdict then prints the `targets` block to paste, which worked on all 13 such packages. [Method and every result](eval/onboarding/README.md).
 
 [Full comparison and latency](eval/verifier/REPORT.md) · [Reproduce the five-case pilot and full run](eval/verifier/README.md)
 

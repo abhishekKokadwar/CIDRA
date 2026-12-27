@@ -20,8 +20,9 @@ No paid model ran for any of this.
 **Unseen repositories.** With no configuration CIDRA got all three verdicts right on 10 of 32
 [packages drawn at random from PyPI](../eval/onboarding/README.md) on first sight; the version before
 got 8. No version verified a bad patch. This is still the weakest part of the beta: expect to set
-`install_command`, `test_command` or `targets` once on most new repositories. With the current code 12
+`install_command`, `test_command` or `targets` once on most new repositories. With the current code 13
 of the 19 remaining misses share one cause: the fix works, but other tests are red before and after it.
+Pasting the `targets` block the verdict prints solved all 13.
 
 **Targeted context retrieval: not promoted.** On the 24 fixable corpus cases, the focused context
 shows the lines the project's own fix changes in 6 and the existing context in 10. The 6 are a

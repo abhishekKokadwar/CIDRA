@@ -93,7 +93,7 @@ def _score(name, cases):
 def test_the_report_states_the_scores_its_data_gives():
     report = (run.HERE / "README.md").read_text(encoding="utf-8")
     random = 0
-    lost = set()
+    lost, pastes, done = set(), [], 0
     for label, cases, total in (("First", "heldout", 12), ("Second", "heldout2", 11),
                                 ("Third", "heldout3", 16), ("Fourth", "heldout4", 16)):
         before, after = _score(f"{cases}-main.json", cases), _score(f"{cases}.json", cases)
@@ -102,7 +102,13 @@ def test_the_report_states_the_scores_its_data_gives():
         assert before | after <= now  # the weekly benchmark compares with these
         assert f"| {label} | {len(after)} of {total} | {len(now)} of {total} |" in report
         assert f"| {label} held-out set | {len(before)} of {total} | {len(after)} of {total} |" in report
+        if total == 16:
+            rows = json.loads((run.HERE / f"{cases}-now.json").read_text(encoding="utf-8"))["rows"]
+            pastes += [r["pasted"] for r in rows if "pasted" in r]
+            done += len(now)
         random += len(after) if total == 16 else 0
+    assert pastes == [{"fix": "verified", "wrong": "not_verified"}] * len(pastes)
+    assert f"worked on all {len(pastes)}" in report and f"{done + len(pastes)} of the 32" in report
     assert lost == {"pydantic-collections"}  # the report names what the change lost
     assert f"got {random} of 32 right on first sight" in report
     assert f"on {random} of 32 packages drawn at random" in (run.HERE.parents[1] / "README.md").read_text(encoding="utf-8")
@@ -115,4 +121,7 @@ def test_a_worse_verdict_is_a_regression_and_a_better_one_is_not():
                 "false_verified": int(wrong == "verified")}
     assert run.regressions([row("verified")], [row("error")]) == []
     assert run.regressions([row("error")], [row("verified")]) == ["x fix: was verified, now error"]
+    pasted = [{**row("not_verified"), "pasted": {"fix": v, "wrong": "not_verified"}} for v in ("verified", "error")]
+    assert run.regressions([pasted[1]], [pasted[0]]) == ["x: pasting the targets block no longer verifies the fix"]
+    assert run.regressions([pasted[0]], [pasted[1]]) == run.regressions([row("verified")], [pasted[0]]) == []
     assert "x: a bad patch verified" in run.regressions([row("verified", "verified")], [row("verified", "error")])

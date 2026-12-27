@@ -50,21 +50,26 @@ With the current code 13 of the 32 random packages are right without configurati
 
 | Cause | Repositories | What to do |
 |---|---|---|
-| **The fix works, but other tests are red before and after it.** Often they need the network, a program or an optional package the sandbox does not have. | pydantic-settings, requests-oauthlib, pyngrok, pyproject-api, mcp-for-blender, sqlalchemy-redshift, cashews, formulas, alpaca-py, hatch-fancy-pypi-readme, jaraco-text, sshtunnel | Set `targets`. The verdict prints the block to paste. |
+| **The fix works, but other tests are red before and after it.** Often they need the network, a program or an optional package the sandbox does not have. | pydantic-settings, requests-oauthlib, pyngrok, pyproject-api, mcp-for-blender, sqlalchemy-redshift, cashews, formulas, alpaca-py, hatch-fancy-pypi-readme, jaraco-text, sshtunnel, datacontract-cli | Set `targets`. The verdict prints the block to paste. |
 | A module that CIDRA cannot find a package for | xyzservices (conda only), pyasynchat (the standard library's own `test` package) | Set `install_command`, where a package exists. |
 | Django settings or a file the build writes | django-js-asset, django-autocomplete-light, drf-yasg, alchemlyb | Set `test_command` or `install_command`. |
-| The install takes more than 300 seconds | datacontract-cli | Set a smaller `install_command`. |
 
 CIDRA does not ignore the red tests by itself. It cannot tell a test that was always red from one the pull
 request was meant to fix, so it says "not verified" and asks.
 
-Pasting is checked too: the weekly benchmark judges the genuine and the wrong fix again with the block the
-verdict printed (`--paste`). That never changes the scores here.
+**Pasting the printed block worked on all 13.** The genuine fix verified and the wrong one did not. So with at
+most one paste, 26 of the 32 random packages are judged right by the current code. That is not a first-sight
+score: these sets were used to find the fixes. `--paste` repeats the check, and the weekly benchmark runs it.
+
+The block lists the tests this patch turned green. A person must check that these are the tests the pull
+request is meant to fix: a patch that fixes half of a problem would list only that half.
 
 ### After the fixes
 
 The same sets again with the current code. **These sets were used to find the fixes, so this is not
-evidence about unseen repositories.** The weekly benchmark compares with these files.
+evidence about unseen repositories.** The data comes from GitHub's runners, where the weekly benchmark
+compares with it. A slower machine can differ: on two CPUs the install of datacontract-cli passed the
+300 second limit.
 
 | Set | First run | Now | Raw data |
 |---|---:|---:|---|
