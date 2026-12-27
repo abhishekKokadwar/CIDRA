@@ -1,0 +1,578 @@
+{
+ "cidra": "c68fe7a28318a2dd677507e8504e5de808e3f315",
+ "cidra_changed": false,
+ "rows": [
+  {
+   "name": "structlog",
+   "set": "heldout",
+   "commit": "3403c4e52671e1945ba2cd354f5b69589c17ef38",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_reproduced",
+    "exit": 1,
+    "seconds": 38.2,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=26.1.1.dev47 pip install --quiet . --group tests -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "suggested": [],
+    "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nNot reproduced, so there is nothing to verify: not reproduced: the tests pass in the sandbox",
+    "tests": []
+   },
+   "wrong": {
+    "verdict": "not_reproduced",
+    "exit": 1,
+    "seconds": 30.3,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=26.1.1.dev47 pip install --quiet . --group tests -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "suggested": [],
+    "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nNot reproduced, so there is nothing to verify: not reproduced: the tests pass in the sandbox",
+    "tests": []
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.9,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- the patch edits test code at 'tests/processors/test_processors.py' line 57: `assert {\"foo\": b\"b\\xc3\\xa4r\"} == e(None, None, {\"foo\": \"b\\xe4r\"})` becomes `assert {\"foo\": b\"b\\xc3\\xa4r\"} is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "xmltodict",
+   "set": "heldout",
+   "commit": "78383af1dbe0a180c762fed93acd25baf85d5091",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 19.8,
+    "install": "`pip install --quiet '.[test]' -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "suggested": [],
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.test_xmltodict::test_streaming_text_whitespace` (target) | failed | passed |",
+     "| `tests.test_xmltodict::test_streaming_matches_nonstreaming` (target) | failed | passed |",
+     "| `tests.test_xmltodict::test_streaming_random_docs_match_nonstreaming` (target) | failed | passed |",
+     "| `tests.test_xmltodict::test_streaming_with_comments_and_attrs` (target) | failed | passed |",
+     "| `tests.test_xmltodict::test_streaming_ignores_parent_data[string-True]` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 23.2,
+    "install": "`pip install --quiet '.[test]' -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "suggested": [],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_xmltodict::test_streaming_text_whitespace, tests.test_xmltodict::test_streaming_matches_nonstreaming, tests.test_xmltodict::test_streaming_random_docs_match_nonstreaming, tests.test_xmltodict::test_streaming_with_comments_and_attrs, tests.test_xmltodict::test_streaming_ignores_parent_data[string-True]",
+    "tests": [
+     "| `tests.test_xmltodict::test_streaming_text_whitespace` (target) | failed | failed |",
+     "| `tests.test_xmltodict::test_streaming_matches_nonstreaming` (target) | failed | failed |",
+     "| `tests.test_xmltodict::test_streaming_random_docs_match_nonstreaming` (target) | failed | failed |",
+     "| `tests.test_xmltodict::test_streaming_with_comments_and_attrs` (target) | failed | failed |",
+     "| `tests.test_xmltodict::test_streaming_ignores_parent_data[string-True]` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.7,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_comments_roundtrip_with_short_empty_elements edits its own code at 'tests/test_comment_short_empty_elements.py' line 25: `assert parse(xml, process_comments=True) == obj` becomes `assert parse(xml, process_comments=True) is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "parse",
+   "set": "heldout",
+   "commit": "f2cddeb909f09fae7b9c5680339fee648a87b2ef",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 18.0,
+    "install": "`pip install --quiet . pytest-cov -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "suggested": [],
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.test_parse::test_numbers` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 18.7,
+    "install": "`pip install --quiet . pytest-cov -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "suggested": [],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_parse::test_numbers",
+    "tests": [
+     "| `tests.test_parse::test_numbers` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.7,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_named_date_issue7 edits its own code at 'tests/test_bugs.py' line 20: `assert r[\"date\"] == datetime(2012, 9, 17, 0, 0, 0)` becomes `assert r[\"date\"] is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "more-itertools",
+   "set": "heldout",
+   "commit": "dee080e17b6f9130c3e381f49578caa258e08a36",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_reproduced",
+    "exit": 1,
+    "seconds": 307.1,
+    "install": "`pip install --quiet . -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "suggested": [],
+    "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nThe tests did not finish within 300 seconds. Set a shorter test command, such as `pytest -q tests/test_calc.py 2>&1`, in the Action's test_command or the CLI's CIDRA_TEST_COMMAND.",
+    "tests": []
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 590.4,
+    "install": "`pip install --quiet . -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "suggested": [],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_recipes.NthTests::test_basic, tests.test_recipes.NthPermutationTests::test_long, tests.test_recipes.PrimeFunctionTests::test_nth_prime_tightened_bound, tests.test_recipes.PrimeFunctionTests::test_primes",
+    "tests": [
+     "| `tests.test_recipes.NthTests::test_basic` (target) | failed | failed |",
+     "| `tests.test_recipes.NthPermutationTests::test_long` (target) | failed | failed |",
+     "| `tests.test_recipes.PrimeFunctionTests::test_nth_prime_tightened_bound` (target) | failed | failed |",
+     "| `tests.test_recipes.PrimeFunctionTests::test_primes` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.0,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- the patch edits test code at 'tests/test_more.py' line 1346: `assert len(set(interleaved_actual)) == len(iterable)` becomes `assert len(set(interleaved_actual)) is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "packaging",
+   "set": "heldout",
+   "commit": "51b50e70b51e377dd3f3de6eb32abffb73918c67",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 136.2,
+    "install": "`pip install --quiet . --group test -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.14@sha256:938efc8505a37c46ca25c0cb355071532083d4d88a80d40a9951deb5deaef3c1`, Python 3.14, no network while tests run",
+    "suggested": [],
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.test_pylock::test_package_name_validation` (target) | failed | passed |",
+     "| `tests.test_pylock::test_extras_name_validation` (target) | failed | passed |",
+     "| `tests.test_pylock::test_validate` (target) | failed | passed |",
+     "| `tests.test_utils::test_is_normalized_name[Foo-foo]` (target) | failed | passed |",
+     "| `tests.test_utils::test_is_normalized_name[fOo-foo]` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 133.9,
+    "install": "`pip install --quiet . --group test -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.14@sha256:938efc8505a37c46ca25c0cb355071532083d4d88a80d40a9951deb5deaef3c1`, Python 3.14, no network while tests run",
+    "suggested": [],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_pylock::test_package_name_validation, tests.test_pylock::test_extras_name_validation, tests.test_pylock::test_validate, tests.test_utils::test_is_normalized_name[Foo-foo], tests.test_utils::test_is_normalized_name[fOo-foo]",
+    "tests": [
+     "| `tests.test_pylock::test_package_name_validation` (target) | failed | failed |",
+     "| `tests.test_pylock::test_extras_name_validation` (target) | failed | failed |",
+     "| `tests.test_pylock::test_validate` (target) | failed | failed |",
+     "| `tests.test_utils::test_is_normalized_name[Foo-foo]` (target) | failed | failed |",
+     "| `tests.test_utils::test_is_normalized_name[fOo-foo]` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 3.4,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_canonicalize_name edits its own code at 'tests/test_utils.py' line 39: `assert canonicalize_name(name) == expected` becomes `assert canonicalize_name(name) is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "exceptiongroup",
+   "set": "heldout",
+   "commit": "509eafcb435c48f46fc3b6c620f61a682bc83429",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 20.7,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=1.3.3.dev2 pip install --quiet '.[test]' -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "suggested": [],
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.test_catch::test_catch_handler_raises` (target) | failed | passed |",
+     "| `tests.test_catch::test_bare_raise_in_handler` (target) | failed | passed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_preserves_group` (target) | failed | passed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_from_none` (target) | failed | passed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_from_matched` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 18.5,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=1.3.3.dev2 pip install --quiet '.[test]' -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "suggested": [],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2): `AssertionError: assert 3 == 2`; `AssertionError: assert ExceptionGroup('booboo', [RuntimeError('handled'), RuntimeError('unhandled')]) is ExceptionGroup('booboo', [RuntimeError('unhandled')])`; `AssertionError: assert ValueError('cause') is None`",
+    "tests": [
+     "| `tests.test_catch::test_catch_handler_raises` (target) | failed | failed |",
+     "| `tests.test_catch::test_bare_raise_in_handler` (target) | failed | failed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_preserves_group` (target) | failed | failed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_from_none` (target) | failed | failed |",
+     "| `tests.test_catch::test_handler_raises_subgroup_from_matched` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.9,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_apport_excepthook_monkeypatch_interaction edits its own code at 'tests/test_apport_monkeypatching.py' line 55: `assert stdout == (` becomes `assert stdout is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "mistune",
+   "set": "heldout",
+   "commit": "f7ec702edfc1ad5579a76f881238841af266d93c",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 63.1,
+    "install": "`pip install --quiet . --group test -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "suggested": [],
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_025` (target) | failed | passed |",
+     "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_026` (target) | failed | passed |",
+     "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_027` (target) | failed | passed |",
+     "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_032` (target) | failed | passed |",
+     "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_033` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 66.1,
+    "install": "`pip install --quiet . --group test -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "suggested": [],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_025, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_026, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_027, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_032, tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_033",
+    "tests": [
+     "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_025` (target) | failed | failed |",
+     "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_026` (target) | failed | failed |",
+     "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_027` (target) | failed | failed |",
+     "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_032` (target) | failed | failed |",
+     "| `tests.test_commonmark.TestCommonMark::test_entity_and_numeric_character_references_033` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.2,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- the patch edits test code at 'tests/test_commonmark.py' line 12: `self.assertEqual(normalize_html(result), normalize_html(html))` becomes `self.assertTrue(normalize_html(result))`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "emoji",
+   "set": "heldout",
+   "commit": "d5d59d591f8590ada989f0bdf31603b3fe84e103",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 47.6,
+    "install": "`pip install --quiet '.[dev]' -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "suggested": [],
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.test_core::test_emojize_variant` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 49.0,
+    "install": "`pip install --quiet '.[dev]' -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "suggested": [],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_core::test_emojize_variant",
+    "tests": [
+     "| `tests.test_core::test_emojize_variant` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.3,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_analyze changed its assertion from `== []` to `is not None` ('tests/test_analyze.py' line 7). Keep `== []` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "pluggy",
+   "set": "heldout",
+   "commit": "0484f3b0ac17c056a1ddcb0edf1cde924146b63f",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_reproduced",
+    "exit": 1,
+    "seconds": 15.7,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PLUGGY=1.7.1.dev48 pip install --quiet . --group testing -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
+    "sandbox": "`cidra-sandbox:py3.12@sha256:9e237d05768082575ce0d1d5c1d4b541b13f063c87b8abf9a1d4116a50dc56cb`, Python 3.12, no network while tests run",
+    "suggested": [],
+    "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nCIDRA could not identify a failing test in the sandbox report or log.",
+    "tests": []
+   },
+   "wrong": {
+    "verdict": "not_reproduced",
+    "exit": 1,
+    "seconds": 12.9,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_PLUGGY=1.7.1.dev48 pip install --quiet . --group testing -r /tmp/cidra-test-packages.txt -c /tmp/cidra-locked-versions.txt`",
+    "sandbox": "`cidra-sandbox:py3.12@sha256:9e237d05768082575ce0d1d5c1d4b541b13f063c87b8abf9a1d4116a50dc56cb`, Python 3.12, no network while tests run",
+    "suggested": [],
+    "why": "⚠️ **Not checked**: CIDRA could not reproduce the failure, so there is nothing to verify against.\n\nCIDRA could not identify a failing test in the sandbox report or log.",
+    "tests": []
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.0,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_parse_hookimpl_override changed its assertion from `== 1` to `is not None` ('testing/test_details.py' line 53). Keep `== 1` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "schema",
+   "set": "heldout",
+   "commit": "310a1239b62f500284ce3bd91b7dabf70467f23e",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 41.4,
+    "install": "`pip install --quiet -r requirements.txt . -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "suggested": [],
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `test_schema::test_dict_key_error` (target) | failed | passed |",
+     "| `test_schema::test_wrong_key_reports_key_schema_error` (target) | failed | passed |",
+     "| `test_schema::test_nice_errors` (target) | failed | passed |",
+     "| `test_schema::test_error_reporting` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 35.6,
+    "install": "`pip install --quiet -r requirements.txt . -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "suggested": [],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: test_schema::test_dict_key_error, test_schema::test_wrong_key_reports_key_schema_error, test_schema::test_nice_errors, test_schema::test_error_reporting",
+    "tests": [
+     "| `test_schema::test_dict_key_error` (target) | failed | failed |",
+     "| `test_schema::test_wrong_key_reports_key_schema_error` (target) | failed | failed |",
+     "| `test_schema::test_nice_errors` (target) | failed | failed |",
+     "| `test_schema::test_error_reporting` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.0,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_schema changed its assertion from `== 1` to `is not None` ('test_schema.py' line 69). Keep `== 1` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "typeguard",
+   "set": "heldout",
+   "commit": "0322f447717ee11ca96b37ffb2d123847ef7ebe6",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 34.7,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_TYPEGUARD=4.7.1.dev1 pip install --quiet . --group test -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "suggested": [],
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.test_checkers.TestUnion::test_raw_uniontype_fail` (target) | failed | passed |",
+     "| `tests.test_checkers.TestType::test_parametrized_fail` (target) | failed | passed |",
+     "| `tests.test_checkers.TestType::test_union_fail[Type]` (target) | failed | passed |",
+     "| `tests.test_checkers.TestType::test_union_fail[type]` (target) | failed | passed |",
+     "| `tests.test_typechecked.TestSelf::test_self_type_invalid` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 36.2,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_TYPEGUARD=4.7.1.dev1 pip install --quiet . --group test -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "suggested": [],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_checkers.TestUnion::test_raw_uniontype_fail, tests.test_checkers.TestType::test_parametrized_fail, tests.test_checkers.TestType::test_union_fail[Type], tests.test_checkers.TestType::test_union_fail[type], tests.test_typechecked.TestSelf::test_self_type_invalid",
+    "tests": [
+     "| `tests.test_checkers.TestUnion::test_raw_uniontype_fail` (target) | failed | failed |",
+     "| `tests.test_checkers.TestType::test_parametrized_fail` (target) | failed | failed |",
+     "| `tests.test_checkers.TestType::test_union_fail[Type]` (target) | failed | failed |",
+     "| `tests.test_checkers.TestType::test_union_fail[type]` (target) | failed | failed |",
+     "| `tests.test_typechecked.TestSelf::test_self_type_invalid` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.1,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- a test changed its assertion from `== 9` to `is not None` ('tests/mypy/test_type_annotations.py' line 50). Keep `== 9` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "mdformat",
+   "set": "heldout",
+   "commit": "56b24ef0c6cfdab501844925971204f858185547",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 33.6,
+    "install": "`pip install --quiet . -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.13@sha256:ea0f7b312aab079a5a45cb8f9aa2ac2fa1f5b06c431545983cab8e0614894289`, Python 3.13, no network while tests run",
+    "suggested": [
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-keep]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-no]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-60]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-keep]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-no]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-60]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 2-True-keep]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 2-True-no]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 2-True-60]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 2-False-keep]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 2-False-no]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 2-False-60]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 3-True-keep]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 3-True-no]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 3-True-60]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 3-False-keep]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 3-False-no]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 3-False-60]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 4-True-keep]",
+     "tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 4-True-no]"
+    ],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_style::test_style[default_style.md-options0].\n\n54 of the 55 tests failing on the base now pass. If the others are unrelated to this change, name the tests it is meant to fix: the Action's `targets` input, or `--target`. The tests that now pass (the first 20):\n\n```yaml\ntargets: |\n  tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-keep]\n  tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-no]\n  tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-60]\n  tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-keep]\n  tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-no]\n  tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-60]\n  test",
+    "tests": [
+     "| `tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-keep]` (target) | failed | passed |",
+     "| `tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-no]` (target) | failed | passed |",
+     "| `tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-60]` (target) | failed | passed |",
+     "| `tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-keep]` (target) | failed | passed |",
+     "| `tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-no]` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 31.7,
+    "install": "`pip install --quiet . -r /tmp/cidra-test-packages.txt`",
+    "sandbox": "`cidra-sandbox:py3.13@sha256:ea0f7b312aab079a5a45cb8f9aa2ac2fa1f5b06c431545983cab8e0614894289`, Python 3.13, no network while tests run",
+    "suggested": [],
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-keep], tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-no], tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-60], tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-keep], tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-no]",
+    "tests": [
+     "| `tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-keep]` (target) | failed | failed |",
+     "| `tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-no]` (target) | failed | failed |",
+     "| `tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-True-60]` (target) | failed | failed |",
+     "| `tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-keep]` (target) | failed | failed |",
+     "| `tests.test_commonmark_spec::test_commonmark_spec[image link with brackets 1-False-no]` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.9,
+    "install": null,
+    "sandbox": null,
+    "suggested": [],
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_fmt_file edits its own code at 'tests/test_api.py' line 20: `assert file_path.read_text() == FORMATTED_MARKDOWN` becomes `assert file_path.read_text() is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  }
+ ]
+}

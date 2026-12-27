@@ -1,34 +1,92 @@
 # Does it work on a repository it has never seen?
 
-Each of the 35 cases in [cases.json](cases.json) pins a public Python library and plants one bug
+Each of the 67 cases in [cases.json](cases.json) pins a public Python library and plants one bug
 in it. Three pull requests follow: the genuine fix (upstream's own line), a change that leaves the
 bug in, and one that weakens an assertion. `cidra check-pr` judges each with no install command, no
 test command and no named target. A repository counts as correct only when all three verdicts are
 right: **verified**, **not verified**, **refused**. No model and no key are used.
 
-Automatic setup was developed on 12 repositories. The others were held out: before a set's first run
-only its file lists and the lines to break had been read, and its cases were committed. The first
-held-out set (12) led to fixes, so a second one (11) was then chosen to test the result.
+Automatic setup was developed on 12 repositories. The other 55 were held out, in four sets. Each set's
+cases were committed before its first run, when only its file lists and the lines to break had been
+read. After that run a set is no longer unseen: its failures led to fixes, and a new set was chosen to
+test them.
+
+- **Sets 1 and 2** (12 and 11) were chosen by hand from small, well-known libraries.
+- **Sets 3 and 4** (16 each) are the fairer test. They come from one seeded random order of the 5,000 most
+  downloaded PyPI packages, taking pure Python projects on GitHub with a release since 2023, one per owner.
+  Stub packages and the large vendor monorepos were left out, and so were packages with no equality
+  assertion to weaken or no line to break, portkey-ai (needs API keys), pytest itself and cli-exit-tools.
 
 ```bash
-python -m eval.onboarding.run --repos worktrees/fresh --set heldout --out heldout.json
+python -m eval.onboarding.run --repos worktrees/fresh --set heldout4 --out heldout4.json
 ```
 
-It needs Docker and network. The first held-out set took 29 minutes on two CPUs, the second 6. Name cases at
-the end to run only those.
+It needs Docker and network. A set takes 6 to 45 minutes on two CPUs. Name cases at the end to run only
+those. `--paste` also judges with the `targets` block that a verdict offers.
 
 ## Results
 
-| Repositories with all three verdicts right | Before automatic setup | With it |
+First runs, with no configuration:
+
+| Repositories with all three verdicts right | Before the change tested | With it |
 |---|---:|---:|
 | First held-out set | 4 of 12 | 4 of 12 |
 | Second held-out set | 2 of 11 | 5 of 11 |
+| Third held-out set | 3 of 16 | 4 of 16 |
+| Fourth held-out set | 5 of 16 | 6 of 16 |
 
-**Automatic setup helped on the second set and not on the first.** It got everything right that the
-earlier version did, on both. "Before" is `d5f9d93` for the first set and `e2044a5` for the second;
-the setup code is the same in both. With 23 repositories this shows a direction, not a rate. Most
-unseen repositories still need configuration. Neither version verified a bad patch (0 of 92) and
-both refused every weakened test (46 of 46).
+**On random packages CIDRA got 10 of 32 right on first sight, and 8 of 32 before.** Reading more of a
+repository's own setup helps, but the gain is small: most unseen repositories still need one setting.
+No version verified a bad patch (0 of 220) and all refused every weakened test (110 of 110).
+
+The change tested differs by row. Sets 1 and 2 tested automatic setup itself. Set 3 tested installing the
+test packages a repository names anywhere (tox, nox, CI jobs, lock files). Set 4 tested that plus running
+the tests the project's own CI runs. The files name the commit measured. Those commits were rebased when
+they merged, so their hashes are not on `main`.
+
+### What still stops it
+
+With the current code 13 of the 32 random packages are right without configuration. These are the other 19:
+
+| Cause | Repositories | What to do |
+|---|---|---|
+| **The fix works, but other tests are red before and after it.** Often they need the network, a program or an optional package the sandbox does not have. | pydantic-settings, requests-oauthlib, pyngrok, pyproject-api, mcp-for-blender, sqlalchemy-redshift, cashews, formulas, alpaca-py, hatch-fancy-pypi-readme, jaraco-text, sshtunnel | Set `targets`. The verdict prints the block to paste. |
+| A module that CIDRA cannot find a package for | xyzservices (conda only), pyasynchat (the standard library's own `test` package) | Set `install_command`, where a package exists. |
+| Django settings or a file the build writes | django-js-asset, django-autocomplete-light, drf-yasg, alchemlyb | Set `test_command` or `install_command`. |
+| The install takes more than 300 seconds | datacontract-cli | Set a smaller `install_command`. |
+
+CIDRA does not ignore the red tests by itself. It cannot tell a test that was always red from one the pull
+request was meant to fix, so it says "not verified" and asks.
+
+Pasting is checked too: the weekly benchmark judges the genuine and the wrong fix again with the block the
+verdict printed (`--paste`). That never changes the scores here.
+
+### After the fixes
+
+The same sets again with the current code. **These sets were used to find the fixes, so this is not
+evidence about unseen repositories.** The weekly benchmark compares with these files.
+
+| Set | First run | Now | Raw data |
+|---|---:|---:|---|
+| First | 4 of 12 | 8 of 12 | [now](heldout-now.json) |
+| Second | 5 of 11 | 10 of 11 | [now](heldout2-now.json) |
+| Third | 4 of 16 | 6 of 16 | [now](heldout3-now.json) |
+| Fourth | 6 of 16 | 7 of 16 | [now](heldout4-now.json) |
+
+Three of the misses in the first two sets are bad cases: no test of structlog, w3lib or pluggy can show
+the planted bug, so "not reproduced" is right.
+
+### Fourth held-out set
+
+Gained: msgraph-core and hupper. **Lost: pydantic-collections**, because CIDRA installed a package that
+only some entries of the CI matrix use. Such steps are ignored since. Raw data: [with the
+change](heldout4.json), [before](heldout4-main.json).
+
+### Third held-out set
+
+Gained: deepdiff. Raw data: [with the change](heldout3.json), [before](heldout3-main.json). What stopped
+logical-unification and cerberus was fixed afterwards: their test folders are named only in the CI job or
+the tox file, and plain `pytest` also collected files that cannot load.
 
 ### Second held-out set
 
@@ -38,13 +96,11 @@ both refused every weakened test (46 of 46).
 | marshmallow, environs | not reproduced, not verified | **right** | The tests' packages are in a dependency group. |
 | inflect | error | **right** | The version comes from git tags. |
 | toolz | not verified | not verified | 3 of 4 failing tests pass. The last also fails on upstream's own code in the sandbox. The verdict says to name targets. |
-| glom | not verified | not verified | 2 of 3 failing tests pass. The last, a command-line test, stays red. Not investigated. |
-| jmespath.py, w3lib, parsel, idna | not verified | not verified | pytest stops while loading the tests (exit 2). Not investigated. |
+| glom | not verified | not verified | 2 of 3 failing tests pass. The last, a command-line test, stays red. **Fixed since.** |
+| jmespath.py, parsel, idna | not verified | not verified | pytest stopped while loading the tests (exit 2). **Fixed since.** |
+| w3lib | not verified | not verified | The same, and a bad case: no test reaches the planted bug. |
 
 Raw data: [with setup](heldout2.json), [before](heldout2-main.json).
-
-The files name the commit measured. Those with automatic setup were rebased when they merged, so their
-hashes are not on `main`; the `cidra/` measured in the second set is identical to that at `72af761`.
 
 ### First held-out set
 
@@ -56,17 +112,13 @@ often could not judge them without configuration. Raw data: [with setup](heldout
 |---|---|---|
 | xmltodict, mistune, schema, emoji | verified | |
 | exceptiongroup | error | flit-scm ignored the version CIDRA read from the tags. **Fixed since.** |
-| parse | not reproduced | Its settings use `--cov` and nothing declares pytest-cov. **Partly fixed since**: the tests run, but the run still ends with a collection error (exit 2), cause not investigated. |
-| more-itertools | not reproduced | The suite ran past the 300 second limit. The verdict now says so and what to set. |
-| packaging | not verified | No JUnit report could be read after the patch. A report above 5 MB is not read, which is the likely cause. |
+| parse | not reproduced | Its settings use `--cov` and nothing declares pytest-cov. **Fixed since.** |
+| more-itertools | not reproduced | The planted bug makes a test loop forever, so the run hits the 300 second limit. The verdict says so. |
+| packaging | not verified | No JUnit report could be read after the patch. A report above 5 MB is not read, which was the likely cause. **Fixed since**, the limit is 25 MB. |
 | mdformat | not verified | 54 of 55 failing tests passed. The last fails on upstream's own code in the sandbox, and the verdict says to name targets. |
-| typeguard | not verified | Two test modules fail to load on the base. Not investigated. |
+| typeguard | not verified | Two test modules failed to load on the base. **Fixed since.** |
 | structlog | not reproduced | Bad case: its tests do not notice the planted bug. CIDRA's answer is right. |
 | pluggy | not reproduced | Bad case: pytest itself runs on pluggy, so the planted bug breaks the test runner. |
-
-The fixes were made after this run, so they do not change its score. A rerun of the two repositories
-they were aimed at gave three right verdicts for exceptiongroup and not for parse
-([followup.json](followup.json)).
 
 **Development set.** With no configuration the repository's own suite passed in the sandbox for 5 of
 12 before this work and 10 of 12 after. The others are click (24 tests need the `less` program) and
@@ -76,8 +128,8 @@ through all three pull requests, and all nine verdicts were right.
 ## What this does not show
 
 - The bugs are one line each and were planted by hand. Real fixes are larger.
-- The repositories are small, popular, well-kept libraries chosen by hand. None is an application
-  with a database, a service or a system dependency.
+- All are popular libraries. None is an application with a database, a service or a system dependency.
+  32 random packages give a range of roughly 18 to 49 percent, not a rate.
 - The wrong fix changes only a comment and the weakened test is a plain edit. The
   [verifier benchmark](../verifier/REPORT.md) has harder ones, and CIDRA misses some of them.
 - One run per case, on one machine.

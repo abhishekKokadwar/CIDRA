@@ -339,15 +339,23 @@ To protect production branches from compromised dependencies or malicious PRs:
 
 ### Install and test commands
 
-Unless told otherwise, CIDRA reads the repository's own metadata and runs `pytest -q`:
+Unless told otherwise, CIDRA reads how the repository tests itself. It runs `pytest -q`, limited to the folders and marker that the project's tox, nox, Hatch, PDM and CI commands all name, with the literal variables that tox and the workflow set. The verdict's **Evidence** shows the exact commands.
 
 | The repository has | The sandbox installs |
 |---|---|
-| `requirements.txt` | It, plus `requirements-dev.txt`, `requirements-test.txt`, `dev-requirements.txt` or `test-requirements.txt` beside it. A `src/` package is installed too. |
+| `requirements.txt` | It, plus the test requirement files beside it, and the project itself when it is a package. |
 | `pyproject.toml` or `setup.py` | The package, with its `test`, `tests`, `testing` or `dev` extra, else the dependency group of that name (Python 3.9 or newer). |
+| Test packages named somewhere else | Those too. CIDRA reads tox, nox, the CI job that runs pytest, Poetry, PDM, uv, Hatch and Pipenv tables, `setup.cfg`, `setup.py` and test requirement files. |
+| A lock file (`uv.lock`, `poetry.lock`, `pdm.lock`, `pylock.toml`, `Pipfile.lock`) | The locked versions first. If they do not install, the newest allowed ones. |
 | A uv project with no build system | Its dependencies and that group. The project is imported from the source tree. |
-| A version kept in git tags (setuptools-scm, hatch-vcs) | As above, with the version from the nearest tag. This needs `fetch-depth: 0`. With no tag, the install stops and says what to set. |
-| None of these | Nothing. |
+| A version kept in git tags (setuptools-scm, hatch-vcs, poetry-dynamic-versioning, PDM, pbr and others) | As above, with the version from the nearest tag. This needs `fetch-depth: 0`. With no tag, the install stops and says what to set. |
+| None of these | The test packages it can recognise, if any. |
+
+CIDRA parses these files and never runs them to find packages. Only a plain package name with a version range is accepted: an index, a URL or an option is ignored. **Evidence** in the verdict lists each package found this way and the file that named it. One test package that cannot be installed is left out and named there too.
+
+When the setup is not enough, the verdict says what to set: the module pytest could not import, or a `targets` block to paste when the fix works and only other tests stay red.
+
+This describes `main`. The commit the [quick start](#quick-start) pins does not read tox, nox, CI jobs or lock files yet.
 
 If your repository does it differently, set the commands. With the composite action they are the `install_command` and `test_command` inputs; with `cidra action` they are `CIDRA_INSTALL_COMMAND` and `CIDRA_TEST_COMMAND`. CIDRA installs Python packages only: a test that needs a system tool, a database, a git submodule or the network fails in the sandbox.
 
@@ -478,7 +486,7 @@ On 20 BugsInPy cases from Tornado and youtube-dl, both checks accepted all 20 up
 
 The harness measured the baseline separately for the exit-only check. CIDRA reproduced it during verification. Of the 28 patches CIDRA verified, eight failed independent tests. The projects were already known to run in the sandbox, and the faulty patches were constructed for this experiment. These rates depend on that mix. Keep human review in place.
 
-On public repositories it had never seen, with no configuration, CIDRA got all three verdicts right (genuine fix, wrong fix, weakened test) on 9 of 23. It verified none of the bad patches. On most of the others it could not judge the genuine fix until someone names the install command, the test command or the tests. [Method and every result](eval/onboarding/README.md).
+On public repositories it had never seen, with no configuration, CIDRA got all three verdicts right (genuine fix, wrong fix, weakened test) on 10 of 32 packages drawn at random from the 5,000 most downloaded on PyPI. It verified none of the bad patches. Expect to set something once on most new repositories. The most common case is a project whose other tests are already red in the sandbox: the verdict then prints the `targets` to paste. [Method and every result](eval/onboarding/README.md).
 
 [Full comparison and latency](eval/verifier/REPORT.md) · [Reproduce the five-case pilot and full run](eval/verifier/README.md)
 
