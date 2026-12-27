@@ -61,6 +61,6 @@ def test_dependabot_updates_every_file_that_pins_an_action():
     root = WORKFLOWS.parents[1]
     config = yaml.safe_load((root / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
     entry, = [u for u in config["updates"] if u["package-ecosystem"] == "github-actions"]
-    covered = [path for d in entry["directories"] for path in root.glob(f"{d.strip('/')}/action.yml".lstrip("/"))]
+    covered = [path for d in entry["directories"] for path in root.glob(f"{d.strip('/')}/action.y*ml".lstrip("/"))]
     assert "/" in entry["directories"]  # GitHub reads .github/workflows for it too
-    assert set(covered) == {root / "action.yml", *(root / ".github" / "actions").glob("**/action.yml")}
+    assert set(covered) == {root / "action.yml", *(root / ".github" / "actions").glob("**/action.y*ml")}
