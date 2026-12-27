@@ -71,8 +71,8 @@ target, and no further paid runs are planned. It is measured again for agent pat
 M7 pilot, as a number to report, not a promise.
 
 ### G-27 · What automatic setup does not cover
-**What:** with no configuration CIDRA installs Python packages from the repository's metadata
-and runs `pytest -q`. These still need a person:
+**What:** with no configuration CIDRA installs the Python packages the repository names (metadata,
+tox, nox, CI jobs, lock files) and runs the tests the project's own CI runs. These still need a person:
 - **System tools and services.** Click's suite needs `less`; the image has none, so 24 of its
   tests fail on every commit. Name the test under repair with `targets`, or the verdict stays
   "not verified". There is no way to add an apt package.
@@ -83,7 +83,16 @@ and runs `pytest -q`. These still need a person:
 - **A patch to `setup.py`.** It is a program and the install step has network, so CIDRA does not
   run a patched one: the verdict is "not verified" with that reason. A patch to a declarative
   file (`pyproject.toml`, `setup.cfg`, requirements) is reinstalled and judged.
-- **Large suites.** A run stops at 300 seconds (`CONTAINER_TIMEOUT`) and a JUnit report above 5 MB is
+- **A suite that is already red.** One unrelated failing test keeps a genuine fix at "not verified"
+  until `targets` names the tests it is about. This is deliberate: CIDRA cannot tell which failures
+  the pull request was meant to fix. The verdict prints the `targets` block to paste.
+- **Tests that use the network.** The sandbox has none, so they fail on every commit. This is a
+  common reason a suite is already red.
+- **Settings only a person can choose**: a tox factor for one framework version, a file the build
+  writes from git, an extra computed in `setup.py`.
+- **Test packages nothing names.** CIDRA does not guess a package from an import, except for a short
+  list of well-known test tools (`declared_deps.py`).
+- **Large suites.** A run stops at 300 seconds (`CONTAINER_TIMEOUT`) and a JUnit report above 25 MB is
   not read. Set a `test_command` that runs fewer tests.
 - **Dependency groups on Python 3.7 and 3.8.** Their last pip cannot read them.
 - **Packages with a compiled extension.** Their tests import the copy built from the base commit,

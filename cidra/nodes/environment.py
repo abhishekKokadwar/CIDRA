@@ -13,15 +13,17 @@ import shlex
 import subprocess
 
 import yaml
+from packaging.requirements import Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
+from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
 from cidra import config
 from cidra.config import PRACTICE_REPO_DIR
 from cidra.git_ops import git
-from cidra.sandbox import limits
+from cidra.sandbox import declared_deps, declared_tests, limits
 from cidra.sandbox.runner import Session
-from cidra.state import DebugState
+from cidra.state import DebugState, SandboxResult
 
 # run_id -> live Session. cleanup() is the only remover.
 # ponytail: a dict is enough for one process; revisit if the server goes multi-worker.
@@ -152,7 +154,7 @@ def workflow_env(tree: pathlib.Path, workflow_file: str | None = None) -> dict[s
     # later wins). Narrow to the failing workflow's path if that ever misfires.
     files = _workflow_files(tree, workflow_file)
 
-    env: dict[str, str] = {}
+    env = declared_tests.tox_env(tree)  # often what CI runs; the workflow's own values win
 
     def take(block) -> None:
         if not isinstance(block, dict):
@@ -189,7 +191,9 @@ def env_prefix(state: DebugState, skip: frozenset = frozenset()) -> str:
     CIDRA-authored: names are validated and values quoted, so repo-supplied text is
     data, never shell syntax."""
     env = state.get("ci_env") or {}
-    pairs = [f"{k}={shlex.quote(str(v))}" for k, v in sorted(env.items()) if _ENV_NAME.match(k) and k not in skip]
+    # PYTHONPATH is added to: the sandbox's own is where the installed packages are.
+    pairs = [("PYTHONPATH=\"$PYTHONPATH\":" if k == "PYTHONPATH" else f"{k}=") + shlex.quote(str(v))
+             for k, v in sorted(env.items()) if _ENV_NAME.match(k) and k not in skip]
     return f"export {' '.join(pairs)}; " if pairs else ""
 
 
@@ -256,6 +260,37 @@ def detect_install(tree: pathlib.Path, python: str | None = None) -> str:
     return f"pip install --quiet {plugins}" if command == "true" else f"{command} {plugins}"
 
 
+def install_candidates(tree: pathlib.Path, python: str | None = None) -> list[str]:
+    """The installs to try for a repository nobody configured, best first.
+
+    1. The project with every test package it names anywhere (declared_deps.collect), at the
+       versions its lock file pins, if it has one.
+    2. The same at the newest versions, for a lock file that does not fit this Python.
+    3. The same packages without building the project, for one that does not build.
+    4. detect_install alone, in case the packages found do not fit together.
+    """
+    simple = detect_install(tree, python)
+    project = declared_deps.runtime(tree)
+    package = "build-system" in _pyproject(tree) or (tree / "setup.py").is_file()
+    full = simple
+    if simple == "true" and project:  # a Pipfile, or Poetry with no build system
+        full = f"pip install --quiet -r {limits.PROJECT_DEPS}"
+    if (tree / "requirements.txt").is_file():
+        # Installed as well as listed: its tests may run its command or read its version.
+        if package and not re.search(r" \.( |$)", full):
+            full += " ."
+        if re.search(r"--hash|(?m:^\s*(-e|--editable)\b)", (tree / "requirements.txt").read_text(encoding="utf-8", errors="replace")):
+            # pip takes hashes only on their own, and no editable project with --target.
+            # The file's packages and versions are kept.
+            full = f"pip install --quiet{' .' if package else ''} -r {limits.PROJECT_DEPS}"
+    tests = f" -r {limits.TEST_DEPS}" if declared_deps.collect(tree) else ""
+    if tests:
+        full = f"pip install --quiet{tests}" if full == "true" else full + tests
+    unbuilt = [f"pip install --quiet -r {limits.PROJECT_DEPS}{tests}"] if project and re.search(r" '?\.(\[|'| |$)", full) else []
+    pinned = [f"{full} -c {limits.LOCKED}"] if full != "true" and declared_deps.locked(tree) else []
+    return list(dict.fromkeys([*pinned, full, *unbuilt, simple]))
+
+
 def _project_install(tree: pathlib.Path, python: str | None) -> str:
     """One `pip install` for a repository nobody configured (ROADMAP M4): its
     requirements files, else the package itself with its test extra or dependency
@@ -285,15 +320,34 @@ def _project_install(tree: pathlib.Path, python: str | None) -> str:
     return f"pip install --quiet '.[{name}]'" if name in extras else f"pip install --quiet .{group}"
 
 
+# Build plugins that read the version from git, and how each is told it without git.
+_VERSION_FROM_GIT = (
+    (r"setuptools[-_]scm|hatch[-_]vcs|flit[-_]scm", "SETUPTOOLS_SCM_PRETEND_VERSION"),
+    (r"setuptools[-_]git[-_]versioning|versioningit", "PKG-INFO"),
+    (r"poetry[-_]dynamic[-_]versioning", "POETRY_DYNAMIC_VERSIONING_BYPASS"),
+    (r"(?m)^\s*source\s*=\s*[\"']scm[\"']", "PDM_BUILD_SCM_VERSION"),
+    (r"\bpbr\b", "PBR_VERSION"),
+)
+
+
+def _next_dev(version: str, distance: str) -> str:
+    """The version `distance` commits after a release, as setuptools-scm names it: 1.2.3 -> 1.2.4.dev5.
+    A "1.2.3+5" would be no version a build produces, and some projects parse their own."""
+    if ".dev" in version:
+        return f"{version.split('.dev')[0]}.dev{distance}"
+    return re.sub(r"(\d+)$", lambda m: str(int(m.group()) + 1), version) + f".dev{distance}"
+
+
 def scm_version(tree: pathlib.Path, source: str | pathlib.Path | None, sha: str | None) -> str:
     """`VARIABLE=version ` for a project whose build reads its version from git tags
-    (setuptools-scm, hatch-vcs), or "". The sandbox has no .git (SR-17), so the
+    (_VERSION_FROM_GIT), or "". The sandbox has no .git (SR-17), so the
     build cannot; the tags are read here, by the hardened git. The version is the
-    nearest tag, plus the number of commits since it ("1.2.3+4").
+    nearest tag, or the next development version when there are commits after it.
     With no usable tag (a shallow clone) nothing is guessed: the install says what to set."""
     text = "".join(p.read_text(encoding="utf-8", errors="replace")
                    for name in ("pyproject.toml", "setup.py", "setup.cfg") if (p := pathlib.Path(tree) / name).is_file())
-    if not source or not re.search(r"setuptools[-_]scm|hatch[-_]vcs", text):
+    variable = next((v for pattern, v in _VERSION_FROM_GIT if re.search(pattern, text)), None)
+    if not source or variable is None:
         return ""
     try:
         described = git("describe", "--tags", "--long", "--match", "*[0-9]*", sha or "HEAD", cwd=source).stdout.strip()
@@ -304,7 +358,11 @@ def scm_version(tree: pathlib.Path, source: str | pathlib.Path | None, sha: str 
     except (subprocess.SubprocessError, OSError, ValueError, InvalidVersion):
         return ""
     if distance != "0" and "+" not in version:
-        version += f"+{distance}"
+        version = _next_dev(version, distance)
+    if variable == "PKG-INFO":  # what an unpacked release has; written in the install container only
+        return f"echo Version: {shlex.quote(version)} > PKG-INFO && "
+    if variable != "SETUPTOOLS_SCM_PRETEND_VERSION":
+        return f"{variable}={shlex.quote(version)} "
     doc = _pyproject(tree)
     name = str((doc.get("project") or {}).get("name") or "")
     # Named, so a dependency built from source keeps its own version. Only setuptools passes
@@ -314,14 +372,57 @@ def scm_version(tree: pathlib.Path, source: str | pathlib.Path | None, sha: str 
     return f"SETUPTOOLS_SCM_PRETEND_VERSION{'_FOR_' + dist if dist else ''}={shlex.quote(version)} "
 
 
-def sandbox_install_command(state: DebugState) -> str:
-    """The run's install command: the operator's, else one detected from the checkout."""
+def sandbox_install_commands(state: DebugState) -> list[str]:
+    """The run's install command: the operator's, else those to try for this checkout, best first."""
     if command := state.get("install_command") or config.INSTALL_COMMAND:
-        return command
+        return [command]
     tree = pathlib.Path(state.get("source_dir") or PRACTICE_REPO_DIR)
-    command = detect_install(tree, state.get("python_version"))
-    builds_project = re.search(r" '?\.(\[|'| |$)", command)
-    return (scm_version(tree, state.get("repo_dir"), state.get("commit_sha")) if builds_project else "") + command
+    version = scm_version(tree, state.get("repo_dir"), state.get("commit_sha"))
+    return [(version if re.search(r" '?\.(\[|'| |$)", command) else "") + command
+            for command in install_candidates(tree, state.get("python_version"))]
+
+
+def sandbox_install_command(state: DebugState) -> str:
+    """The one that ran (install_deps records it), or before that the first choice."""
+    return sandbox_install_commands(state)[0]
+
+
+def install_first_working(session: Session, commands: list[str]) -> tuple[str, SandboxResult]:
+    """(the command that ran, its result): the first that installs, else the first one's failure,
+    which is the most complete."""
+    first = None
+    for command in commands:
+        result = session.install(command)
+        first = first or (command, result)
+        if result.timed_out:
+            return command, result  # the others are as large: say so now, not after three timeouts
+        # One test package that cannot be installed here must not cost the others.
+        while not result.passed and limits.TEST_DEPS in command and (bad := _uninstallable(session, command, result)):
+            session.without |= bad
+            result = session.install(command)
+        # A missing version has one clear remedy; running on without the package would hide it.
+        if result.passed or _NO_VERSION in (result.stderr_tail + "\n" + result.stdout_tail).lower().replace("setuptools_scm", "setuptools-scm"):
+            return command, result
+    if first is None:
+        raise ValueError("no install command")
+    return first
+
+
+def _uninstallable(session: Session, command: str, result: SandboxResult) -> set[str]:
+    """The test packages (never the project's own) that pip's errors blame for this failure."""
+    log = result.stderr_tail + "\n" + result.stdout_tail
+    if "metadata-generation-failed" in log:
+        # pip does not say whose metadata failed. Run aloud, it is the last package it collected.
+        aloud = session.install(command.replace(" --quiet", ""))
+        if last := re.findall(r"(?m)^\s*Collecting ([A-Za-z0-9][\w.-]*)", aloud.stdout_tail):
+            log += f"\nFailed to build {last[-1]}"
+    blamed: set[str] = {canonicalize_name(n) for n in re.findall(
+        r"(?:Failed building wheel for|No matching distribution found for|Failed to build|\u2570\u2500>) '?([A-Za-z0-9][\w.-]*)", log)}
+    wanted = {canonicalize_name(Requirement(r).name) for r in declared_deps.collect(session.source_dir)} if blamed else set()
+    return (blamed & wanted) - session.without
+
+
+_NO_VERSION = "setuptools-scm was unable to detect version"
 
 
 def sandbox_test_command(state: DebugState) -> str:
@@ -334,6 +435,20 @@ def sandbox_test_command(state: DebugState) -> str:
     return (f"rm -f {limits.JUNIT}; export PYTEST_ADDOPTS={shlex.quote(addopts)}; "
             + env_prefix(state, skip=frozenset({"PYTEST_ADDOPTS"}))
             + (state.get("test_command") or config.TEST_COMMAND))
+
+
+def declared_test_command(tree: pathlib.Path, state: DebugState) -> str | None:
+    """The default test command with the folders the project's own CI names, or None to keep the
+    default: when the operator set one, or a test this run is about lies outside them."""
+    if config.TEST_COMMAND != config.DEFAULT_TEST_COMMAND or not (arguments := declared_tests.arguments(tree)):
+        return None
+    paths = [a.removesuffix(".py").replace("/", ".") for a in arguments if a != "-m" and (tree / a).exists()]
+    about = [*(state.get("ci_failing_tests") or []),
+             *(p for p in re.findall(r"(?m)^\+\+\+ b/(\S+)", state.get("fix_diff") or "") if re.search(r"(^|/)(test_[^/]*|[^/]*_test)\.py$", p))]
+    dotted = [t.partition("::")[0].removesuffix(".py").replace("/", ".") for t in about]
+    if paths and not all(any(f"{t}.".startswith(f"{p}.") for p in paths) for t in dotted):
+        return None
+    return f"pytest -q {shlex.join(arguments)} 2>&1"
 
 
 def prepare_sandbox(state: DebugState) -> dict:
@@ -354,7 +469,10 @@ def prepare_sandbox(state: DebugState) -> dict:
         session = _SESSIONS[run_id] = Session(source, state.get("python_version")).__enter__()
     except Exception as e:
         return {"env_ready": False, "analysis_error": f"sandbox unavailable: {e}"[:500]}
-    return {"image_tag": f"{session.image}@{session.image_id}"}
+    out = {"image_tag": f"{session.image}@{session.image_id}"}
+    if not state.get("test_command") and (command := declared_test_command(source, state)):
+        out["test_command"] = command
+    return out
 
 
 def install_deps(state: DebugState) -> dict:
@@ -362,19 +480,26 @@ def install_deps(state: DebugState) -> dict:
     session = session_for(state["run_id"])
     if session is None:
         return {"env_ready": False}
-    command = sandbox_install_command(state)
-    result = session.install(command)
+    commands = sandbox_install_commands(state)
+    command, result = install_first_working(session, commands)
     # Recorded: a detected command cannot be detected again once the checkout is gone,
     # and the rerun command shown later (report, dashboard) must be the one that ran.
     out = {"env_ready": result.passed, "repro_results": [*state.get("repro_results", []), result],
            "install_command": command}
+    if limits.TEST_DEPS in command:
+        out["test_packages"] = {r: where for r, where in declared_deps.collect(
+            pathlib.Path(state.get("source_dir") or PRACTICE_REPO_DIR)).items() if canonicalize_name(Requirement(r).name) not in session.without}
+        if session.without:
+            out["setup_note"] = f"could not be installed, so tests that need them fail: {', '.join(sorted(session.without))}"
+    if result.passed and command != commands[0] and "setup_note" not in out:
+        out["setup_note"] = "the first install CIDRA chose failed, so a simpler one ran; set the install command if tests lack a package"
     if not result.passed:
         # The most likely first failure on a new repository: say what went wrong (G-18).
         tail = (result.stderr_tail.strip() or result.stdout_tail.strip())[-600:]
         error = f"install failed (exit {result.exit_code}): "
         # Pip's closing boilerplate often pushes the actual build error out of the excerpt.
         log = (result.stderr_tail + "\n" + result.stdout_tail).lower().replace("setuptools_scm", "setuptools-scm")
-        if "setuptools-scm was unable to detect version" in log:
+        if _NO_VERSION in log:
             error += (
                 "The sandbox checkout excludes .git. If you know the project version, "
                 "prefix the pip command with SETUPTOOLS_SCM_PRETEND_VERSION set to that version "

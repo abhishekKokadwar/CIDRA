@@ -20,7 +20,7 @@ _RUNNER_ERROR_CODES = {3, 4, 5, 126, 127}
 def _runner_error(result: SandboxResult) -> str | None:
     """Why this result is not evidence about the tests, or None if it is."""
     if result.step == "test" and result.exit_code in _RUNNER_ERROR_CODES:
-        tail = (result.stdout_tail or result.stderr_tail).strip()[-200:]
+        tail = (result.stdout_tail or result.stderr_tail).strip()[-500:]
         return f"test runner did not run (exit {result.exit_code}): {tail}"
     return None
 

@@ -348,5 +348,325 @@
   "old": "return type(item)(cls._hook(elem) for elem in item)",
   "new": "return item",
   "test": "test_addict.py"
+ },
+ {
+  "name": "logical-unification",
+  "set": "heldout3",
+  "url": "https://github.com/pythological/unification",
+  "commit": "4f2c7605a30efb1cf0b3b35e367ac56492918684",
+  "file": "unification/utils.py",
+  "old": "return tuple(map(freeze, sorted(d, key=hash)))",
+  "new": "return tuple(map(freeze, d)) + (None,)",
+  "test": "tests/test_utils.py"
+ },
+ {
+  "name": "deepdiff",
+  "set": "heldout3",
+  "url": "https://github.com/qlustered/deepdiff",
+  "commit": "2b523d41756c7cc1ddc84a1486fba1ddaa1a0778",
+  "file": "deepdiff/helper.py",
+  "old": "item[:max_length - 3]",
+  "new": "item[:max_length - 4]",
+  "test": "tests/test_helper.py"
+ },
+ {
+  "name": "zipstream-ng",
+  "set": "heldout3",
+  "url": "https://github.com/pR0Ps/zipstream-ng",
+  "commit": "34dbfb743fd46e70706544a818994f55e62c8f99",
+  "file": "src/zipstream/ng.py",
+  "old": "return len(self._filelist)\n\n    def info_list",
+  "new": "return len(self._filelist) + 1\n\n    def info_list",
+  "test": "tests/test_zipstream.py"
+ },
+ {
+  "name": "formulas",
+  "set": "heldout3",
+  "url": "https://github.com/vinci1it2000/formulas",
+  "commit": "0b14f8f61fcc42b3a3d9ec97ce36e87337e3498f",
+  "file": "formulas/functions/date.py",
+  "old": "return _int2date(serial_number)[n]",
+  "new": "return _int2date(serial_number)[n - 1]",
+  "test": "test/test_cli.py"
+ },
+ {
+  "name": "sqlalchemy-redshift",
+  "set": "heldout3",
+  "url": "https://github.com/sqlalchemy-redshift/sqlalchemy-redshift",
+  "commit": "6e970777fc4027e12139222760fcc97e794ed67f",
+  "file": "sqlalchemy_redshift/dialect.py",
+  "old": "return \"SYSDATE\"",
+  "new": "return \"NOW()\"",
+  "test": "tests/test_compiler.py"
+ },
+ {
+  "name": "pydantic-settings",
+  "set": "heldout3",
+  "url": "https://github.com/pydantic/pydantic-settings",
+  "commit": "533010f0509559a6d4bc44ea72f721e69e23f77b",
+  "file": "pydantic_settings/utils.py",
+  "old": "updated_mapping[k] = deep_update(updated_mapping[k], v)",
+  "new": "updated_mapping[k] = v",
+  "test": "tests/test_utils.py"
+ },
+ {
+  "name": "hexbytes",
+  "set": "heldout3",
+  "url": "https://github.com/ApeWorX/hexbytes",
+  "commit": "db0fd6e9340a6242ac6650d4db868631e0452cbe",
+  "file": "hexbytes/main.py",
+  "old": "return \"0x\" + self.hex()",
+  "new": "return self.hex()",
+  "test": "tests/core/test_hexbytes.py"
+ },
+ {
+  "name": "cashews",
+  "set": "heldout3",
+  "url": "https://github.com/Krukov/cashews",
+  "commit": "5790733d7a260d16d34bf45b6e659c9441e5effb",
+  "file": "cashews/ttl.py",
+  "old": "\"m\": timedelta(minutes=1)",
+  "new": "\"m\": timedelta(minutes=2)",
+  "test": "tests/test_key.py"
+ },
+ {
+  "name": "requests-oauthlib",
+  "set": "heldout3",
+  "url": "https://github.com/requests/requests-oauthlib",
+  "commit": "f33dac32bd065b835b34e7f0a48025700aae1e31",
+  "file": "requests_oauthlib/oauth1_session.py",
+  "old": "self._client.client.verifier = token[\"oauth_verifier\"]",
+  "new": "self._client.client.verifier = token[\"oauth_token\"]",
+  "test": "tests/test_oauth1_session.py"
+ },
+ {
+  "name": "drf-yasg",
+  "set": "heldout3",
+  "url": "https://github.com/axnsan12/drf-yasg",
+  "commit": "99836d289fd009485f41515e3da3e89640001d80",
+  "file": "src/drf_yasg/openapi.py",
+  "old": "return \"x-\" + camelize(",
+  "new": "return \"x_\" + camelize(",
+  "test": "tests/test_swaggerdict.py"
+ },
+ {
+  "name": "jupyterlab-server",
+  "set": "heldout3",
+  "url": "https://github.com/jupyterlab/jupyterlab_server",
+  "commit": "72365ef495fd288f1a5a95e1bca0ca8600569622",
+  "file": "jupyterlab_server/settings_utils.py",
+  "old": "\"id\": schema_name",
+  "new": "\"id\": schema_name.upper()",
+  "test": "tests/test_settings_api.py"
+ },
+ {
+  "name": "cerberus",
+  "set": "heldout3",
+  "url": "https://github.com/pyeve/cerberus",
+  "commit": "83f5dada76aa3179ef21b677a7f4235bf20c1566",
+  "file": "cerberus/validator.py",
+  "old": "if value > max_value:",
+  "new": "if value >= max_value + 2:",
+  "test": "cerberus/tests/test_validation.py"
+ },
+ {
+  "name": "mcp-for-blender",
+  "set": "heldout3",
+  "url": "https://github.com/ahujasid/blender-mcp",
+  "commit": "ed60f22a78d1a30e57178622092dcb6bda0fa9e6",
+  "file": "src/blender_mcp/generation.py",
+  "old": "/ max(bbox) * 100)",
+  "new": "/ max(bbox) * 10)",
+  "test": "tests/test_process_bbox_validation.py"
+ },
+ {
+  "name": "pyngrok",
+  "set": "heldout3",
+  "url": "https://github.com/alexdlaird/pyngrok",
+  "commit": "ca5ef3addfbbe0cd576b7181487879660ffd65c8",
+  "file": "pyngrok/installer.py",
+  "old": "elif system.startswith(\"freebsd\"):\n        return \"freebsd\"",
+  "new": "elif system.startswith(\"freebsd\"):\n        return \"windows\"",
+  "test": "tests/test_installer.py"
+ },
+ {
+  "name": "alchemlyb",
+  "set": "heldout3",
+  "url": "https://github.com/alchemistry/alchemlyb",
+  "commit": "2ee6900be44bb4971227433ec4ce889d0994a41c",
+  "file": "src/alchemlyb/postprocessors/units.py",
+  "old": "new_df /= R_kJmol * df.attrs[\"temperature\"]\n",
+  "new": "new_df *= R_kJmol * df.attrs[\"temperature\"]\n",
+  "test": "src/alchemlyb/tests/test_units.py"
+ },
+ {
+  "name": "pyproject-api",
+  "set": "heldout3",
+  "url": "https://github.com/tox-dev/pyproject-api",
+  "commit": "f11d1a6322ea92bcaa5629a49907260c3537d778",
+  "file": "src/pyproject_api/_util.py",
+  "old": "                    sub_path.unlink()\n",
+  "new": "                    pass\n",
+  "test": "tests/pyproject_api/test_util.py"
+ },
+ {
+  "name": "swagger-spec-validator",
+  "set": "heldout4",
+  "url": "https://github.com/Yelp/swagger_spec_validator",
+  "commit": "b1afad983e38713c2f40d05f29fb31120d7e31e1",
+  "file": "swagger_spec_validator/util.py",
+  "old": "swagger20_version == \"2.0\"",
+  "new": "swagger20_version == \"2.1\"",
+  "test": "tests/util/get_validator_test.py"
+ },
+ {
+  "name": "alpaca-py",
+  "set": "heldout4",
+  "url": "https://github.com/alpacahq/alpaca-py",
+  "commit": "7f6f4db0c728533ed5d0efb220030bb1bdae8ac5",
+  "file": "alpaca/data/timeframe.py",
+  "old": "return f\"{self.amount}{self.unit.value}\"",
+  "new": "return f\"{self.unit.value}{self.amount}\"",
+  "test": "tests/data/test_timeframe_validation.py"
+ },
+ {
+  "name": "msgraph-core",
+  "set": "heldout4",
+  "url": "https://github.com/microsoftgraph/msgraph-sdk-python-core",
+  "commit": "0b8911b034b6288e8b9220cf30f03ac73d67b6b1",
+  "file": "src/msgraph_core/requests/batch_request_item.py",
+  "old": "ME_TOKEN_REGEX, '/me', relative_url",
+  "new": "ME_TOKEN_REGEX, '/users/me', relative_url",
+  "test": "tests/requests/test_batch_request_item.py"
+ },
+ {
+  "name": "datacontract-cli",
+  "set": "heldout4",
+  "url": "https://github.com/datacontract/datacontract-cli",
+  "commit": "d71cae511b4422ce71925b65826adeb14f0761b2",
+  "file": "datacontract/model/map_type.py",
+  "old": "return prop.map.value\n",
+  "new": "return prop.map.key\n",
+  "test": "tests/test_map_type.py"
+ },
+ {
+  "name": "xyzservices",
+  "set": "heldout4",
+  "url": "https://github.com/geopandas/xyzservices",
+  "commit": "ff897889feb5b253c61169c2d67be25d44219e89",
+  "file": "xyzservices/lib.py",
+  "old": "x = \"{x}\"",
+  "new": "x = \"{X}\"",
+  "test": "xyzservices/tests/test_lib.py"
+ },
+ {
+  "name": "hatch-fancy-pypi-readme",
+  "set": "heldout4",
+  "url": "https://github.com/hynek/hatch-fancy-pypi-readme",
+  "commit": "17001d77eca5662129af497bd980d3fe8a553a61",
+  "file": "src/hatch_fancy_pypi_readme/_builder.py",
+  "old": "text.replace(\"$HFPR_PACKAGE_NAME\", package_name)",
+  "new": "text.replace(\"$HFPR_PACKAGE_NAME\", version)",
+  "test": "tests/test_builder.py"
+ },
+ {
+  "name": "django-autocomplete-light",
+  "set": "heldout4",
+  "url": "https://github.com/yourlabs/django-autocomplete-light",
+  "commit": "d714323cc1c1abde8ef55e25527ef432636ed1cb",
+  "file": "src/dal/views.py",
+  "old": "return str(result.pk)",
+  "new": "return str(result)",
+  "test": "src/dal_queryset_sequence/tests/test_views.py"
+ },
+ {
+  "name": "pydantic-collections",
+  "set": "heldout4",
+  "url": "https://github.com/romis2012/pydantic-collections",
+  "commit": "655baabf9db7c75ff5a4193baaa4ed896ca9ce14",
+  "file": "pydantic_collections/_v2.py",
+  "old": "key=key, reverse=reverse)",
+  "new": "key=key, reverse=not reverse)",
+  "test": "tests/test_v2.py"
+ },
+ {
+  "name": "usaddress",
+  "set": "heldout4",
+  "url": "https://github.com/datamade/usaddress",
+  "commit": "aa7699b53a0843fc443f9e87285b88cbd9eaf50a",
+  "file": "usaddress/__init__.py",
+  "old": "\\(*\\b[^\\s,;#&()]+[.,;)\\n]*",
+  "new": "\\(*\\b[^\\s,;&()]+[.,;)\\n]*",
+  "test": "tests/test_tokenizing.py"
+ },
+ {
+  "name": "pyasynchat",
+  "set": "heldout4",
+  "url": "https://github.com/simonrob/pyasynchat",
+  "commit": "1aa4388d7a168c8a39ec9b7685fe1bc29a152342",
+  "file": "asynchat/__init__.py",
+  "old": "while l and not haystack",
+  "new": "while l > 1 and not haystack",
+  "test": "tests/test_asynchat.py"
+ },
+ {
+  "name": "jaraco-text",
+  "set": "heldout4",
+  "url": "https://github.com/jaraco/jaraco.text",
+  "commit": "2e0d4ecda0acc3321a9f042adaf1b719aba3be08",
+  "file": "jaraco/text/__init__.py",
+  "old": "item[:-2].strip() + next(lines_)",
+  "new": "item[:-2].strip() + ' ' + next(lines_)",
+  "test": "tests/test_core.py"
+ },
+ {
+  "name": "ringcentral",
+  "set": "heldout4",
+  "url": "https://github.com/ringcentral/ringcentral-python",
+  "commit": "47dbeb1cacb72f028447370293eb57ddd5460843",
+  "file": "ringcentral/http/client.py",
+  "old": "'&' if '?' in base_url else '?'",
+  "new": "'&' if '?' in base_url else '&'",
+  "test": "ringcentral/http/client_test.py"
+ },
+ {
+  "name": "hupper",
+  "set": "heldout4",
+  "url": "https://github.com/Pylons/hupper",
+  "commit": "b2c564c915bbb94999602820a587f39be02eee29",
+  "file": "src/hupper/cli.py",
+  "old": "        return value\n    except",
+  "new": "        return value + 1\n    except",
+  "test": "tests/test_cli.py"
+ },
+ {
+  "name": "sshtunnel",
+  "set": "heldout4",
+  "url": "https://github.com/pahaz/sshtunnel",
+  "commit": "b7aa9c448ac1e99aa0f50364b30b46eda5414f1b",
+  "file": "sshtunnel.py",
+  "old": "for i in dictionary if dictionary[i] is None",
+  "new": "for i in dictionary if not dictionary[i]",
+  "test": "tests/test_forwarder.py"
+ },
+ {
+  "name": "pyasn1",
+  "set": "heldout4",
+  "url": "https://github.com/pyasn1/pyasn1",
+  "commit": "e24fa719428229db5efeb8aee74ce6d03329df5d",
+  "file": "pyasn1/type/univ.py",
+  "old": "return '.'.join([str(x) for x in value])",
+  "new": "return ' '.join([str(x) for x in value])",
+  "test": "tests/type/test_univ.py"
+ },
+ {
+  "name": "django-js-asset",
+  "set": "heldout4",
+  "url": "https://github.com/feincms/django-js-asset",
+  "commit": "a94caaf41c0d769f48813968593c16743dce51de",
+  "file": "js_asset/js.py",
+  "old": "or path.startswith(\"/\")",
+  "new": "or path.startswith(\"//\")",
+  "test": "tests/testapp/test_importmap.py"
  }
 ]

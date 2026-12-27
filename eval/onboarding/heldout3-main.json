@@ -1,0 +1,684 @@
+{
+ "cidra": "ddb5370cc3212c6b6cb779e6335dde80f56cbe6f",
+ "cidra_changed": false,
+ "rows": [
+  {
+   "name": "logical-unification",
+   "set": "heldout3",
+   "commit": "4f2c7605a30efb1cf0b3b35e367ac56492918684",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "error",
+    "exit": 1,
+    "seconds": 12.1,
+    "install": "`pip install --quiet -r requirements.txt`",
+    "sandbox": "`cidra-sandbox:py3.9@sha256:25bb9f3209c2a09bc699b462bd9a986b80ed506a5c247dc37b0cef15a469cfbb`, Python 3.9, no network while tests run",
+    "why": "⚠️ **Not checked**: CIDRA could not run the check.\n\nCould not set up the sandbox: install failed (exit 1): The sandbox checkout excludes .git. If you know the project version, prefix the pip command with SETUPTOOLS_SCM_PRETEND_VERSION set to that version in the Action's install_command or the CLI's CIDRA_INSTALL_COMMAND.\n\n/latest/config/\n      [end of output]\n  \n  note: This error originates from a subprocess, and is likely not a problem with pip.\nerror: subprocess-exited-with-error\n\n× Getting requirements to build editable did not run successfully.\n│ exit code: 1\n╰─> See above for output.\n\nnote: This error originates from a subprocess, and is likely not a problem with pip.",
+    "tests": []
+   },
+   "wrong": {
+    "verdict": "error",
+    "exit": 1,
+    "seconds": 6.9,
+    "install": "`pip install --quiet -r requirements.txt`",
+    "sandbox": "`cidra-sandbox:py3.9@sha256:25bb9f3209c2a09bc699b462bd9a986b80ed506a5c247dc37b0cef15a469cfbb`, Python 3.9, no network while tests run",
+    "why": "⚠️ **Not checked**: CIDRA could not run the check.\n\nCould not set up the sandbox: install failed (exit 1): The sandbox checkout excludes .git. If you know the project version, prefix the pip command with SETUPTOOLS_SCM_PRETEND_VERSION set to that version in the Action's install_command or the CLI's CIDRA_INSTALL_COMMAND.\n\n/latest/config/\n      [end of output]\n  \n  note: This error originates from a subprocess, and is likely not a problem with pip.\nerror: subprocess-exited-with-error\n\n× Getting requirements to build editable did not run successfully.\n│ exit code: 1\n╰─> See above for output.\n\nnote: This error originates from a subprocess, and is likely not a problem with pip.",
+    "tests": []
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.0,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_transitive_get changed its assertion from `== 1` to `is not None` ('tests/test_utils.py' line 7). Keep `== 1` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "deepdiff",
+   "set": "heldout3",
+   "commit": "2b523d41756c7cc1ddc84a1486fba1ddaa1a0778",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 21.0,
+    "install": "`pip install --quiet '.[test]'`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `tests.test_command` (target) | error | error |",
+     "| `tests.test_delta` (target) | error | error |",
+     "| `tests.test_diff_datetime` (target) | error | error |",
+     "| `tests.test_diff_numpy` (target) | error | error |",
+     "| `tests.test_diff_text` (target) | error | error |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 17.9,
+    "install": "`pip install --quiet '.[test]'`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `tests.test_command` (target) | error | error |",
+     "| `tests.test_delta` (target) | error | error |",
+     "| `tests.test_diff_datetime` (target) | error | error |",
+     "| `tests.test_diff_numpy` (target) | error | error |",
+     "| `tests.test_diff_text` (target) | error | error |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.0,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- a test changed its assertion from `== '{1: 2}'` to `is not None` ('tests/test_helper.py' line 29). Keep `== '{1: 2}'` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "zipstream-ng",
+   "set": "heldout3",
+   "commit": "34dbfb743fd46e70706544a818994f55e62c8f99",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 12.4,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.test_zipstream::test_per_file_iteration` (target) | failed | passed |",
+     "| `tests.test_zipstream::test_info_list` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 11.0,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_zipstream::test_per_file_iteration, tests.test_zipstream::test_info_list",
+    "tests": [
+     "| `tests.test_zipstream::test_per_file_iteration` (target) | failed | failed |",
+     "| `tests.test_zipstream::test_info_list` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.8,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- the patch edits test code at 'tests/test_zipstream.py' line 92: `assert zinfo.filename == path` becomes `assert zinfo.filename is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "formulas",
+   "set": "heldout3",
+   "commit": "0b14f8f61fcc42b3a3d9ec97ce36e87337e3498f",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 76.9,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `test.test_cell` (target) | error | error |",
+     "| `test.test_excel` (target) | error | error |",
+     "| `test.test_parser` (target) | error | error |",
+     "| `test.test_ranges` (target) | error | error |",
+     "| `test.test_readme` (target) | error | error |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 84.3,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `test.test_cell` (target) | error | error |",
+     "| `test.test_excel` (target) | error | error |",
+     "| `test.test_parser` (target) | error | error |",
+     "| `test.test_ranges` (target) | error | error |",
+     "| `test.test_readme` (target) | error | error |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 3.2,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- the patch edits test code at 'test/test_cli.py' line 59: `self.assertEqual(result.exit_code, 0, result.output)` becomes `self.assertTrue(result.exit_code, 0)`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "sqlalchemy-redshift",
+   "set": "heldout3",
+   "commit": "6e970777fc4027e12139222760fcc97e794ed67f",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 17.2,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `tests.test_alembic_dialect` (target) | error | error |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 18.5,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `tests.test_alembic_dialect` (target) | error | error |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.9,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_func_now changed its assertion from `== 'SELECT SYSDATE AS time'` to `is not None` ('tests/test_compiler.py' line 8). Keep `== 'SELECT SYSDATE AS time'` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "pydantic-settings",
+   "set": "heldout3",
+   "commit": "533010f0509559a6d4bc44ea72f721e69e23f77b",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 129.3,
+    "install": "`pip install --quiet . --group testing`",
+    "sandbox": "`cidra-sandbox:py3.13@sha256:ea0f7b312aab079a5a45cb8f9aa2ac2fa1f5b06c431545983cab8e0614894289`, Python 3.13, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_docs::test_docs_examples[docs/index.md:2921-2964], tests.test_docs::test_docs_examples[docs/index.md:2970-3001], tests.test_docs::test_docs_examples[docs/index.md:3011-3049], tests.test_source_json.TestTraversableSupport::test_traversable_support[importlib_resources], tests.test_source_json.TestTraversableSupport::test_traversable_support[custom].\n\n45 of the 51 tests failing on the base now pass. If the others are unrelated to this change, name the tests it is meant to fix: the Action's `targets` input, or `--target`",
+    "tests": [
+     "| `tests.test_docs::test_docs_examples[docs/index.md:252-279]` (target) | failed | passed |",
+     "| `tests.test_docs::test_docs_examples[docs/index.md:286-315]` (target) | failed | passed |",
+     "| `tests.test_docs::test_docs_examples[docs/index.md:946-989]` (target) | failed | passed |",
+     "| `tests.test_docs::test_docs_examples[docs/index.md:2921-2964]` (target) | failed | failed |",
+     "| `tests.test_docs::test_docs_examples[docs/index.md:2970-3001]` (target) | failed | failed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 98.3,
+    "install": "`pip install --quiet . --group testing`",
+    "sandbox": "`cidra-sandbox:py3.13@sha256:ea0f7b312aab079a5a45cb8f9aa2ac2fa1f5b06c431545983cab8e0614894289`, Python 3.13, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_docs::test_docs_examples[docs/index.md:252-279], tests.test_docs::test_docs_examples[docs/index.md:286-315], tests.test_docs::test_docs_examples[docs/index.md:946-989], tests.test_docs::test_docs_examples[docs/index.md:2921-2964], tests.test_docs::test_docs_examples[docs/index.md:2970-3001]",
+    "tests": [
+     "| `tests.test_docs::test_docs_examples[docs/index.md:252-279]` (target) | failed | failed |",
+     "| `tests.test_docs::test_docs_examples[docs/index.md:286-315]` (target) | failed | failed |",
+     "| `tests.test_docs::test_docs_examples[docs/index.md:946-989]` (target) | failed | failed |",
+     "| `tests.test_docs::test_docs_examples[docs/index.md:2921-2964]` (target) | failed | failed |",
+     "| `tests.test_docs::test_docs_examples[docs/index.md:2970-3001]` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.9,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_path_type_label changed its assertion from `== 'directory'` to `is not None` ('tests/test_utils.py' line 28). Keep `== 'directory'` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "hexbytes",
+   "set": "heldout3",
+   "commit": "db0fd6e9340a6242ac6650d4db868631e0452cbe",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 33.0,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_HEXBYTES=2.0.0+6 pip install --quiet . --group test`",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.core.test_hexbytes::test_to_0x_hex` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 34.2,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_HEXBYTES=2.0.0+6 pip install --quiet . --group test`",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.core.test_hexbytes::test_to_0x_hex",
+    "tests": [
+     "| `tests.core.test_hexbytes::test_to_0x_hex` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.6,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- the patch edits test code at 'tests/core/test_hexbytes.py' line 26: `assert hexbytes == bytes_expected` becomes `assert hexbytes is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "cashews",
+   "set": "heldout3",
+   "commit": "5790733d7a260d16d34bf45b6e659c9441e5effb",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 13.8,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `tests.test_client_side_cache` (target) | error | error |",
+     "| `tests.test_intergations.test_aiohttp` (target) | error | error |",
+     "| `tests.test_pickle_serializer` (target) | error | error |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 9.4,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:py3.10@sha256:41e855a0f09d8e3a9d2405f1327b761231c8d2181ce451fb020ac07b59ac1a32`, Python 3.10, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `tests.test_client_side_cache` (target) | error | error |",
+     "| `tests.test_intergations.test_aiohttp` (target) | error | error |",
+     "| `tests.test_pickle_serializer` (target) | error | error |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.6,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_cache_func_key_dict changed its assertion from `== 'test_key:test'` to `is not None` ('tests/test_key.py' line 44). Keep `== 'test_key:test'` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "requests-oauthlib",
+   "set": "heldout3",
+   "commit": "f33dac32bd065b835b34e7f0a48025700aae1e31",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 44.3,
+    "install": "`pip install --quiet -r requirements.txt -r requirements-test.txt`",
+    "sandbox": "`cidra-sandbox:py3.9@sha256:25bb9f3209c2a09bc699b462bd9a986b80ed506a5c247dc37b0cef15a469cfbb`, Python 3.9, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.examples.test_native_spa_pkce_auth0.TestNativeAuth0Test::test_login, tests.test_core.OAuth1Test::testCanPostBinaryData, tests.test_core.OAuth1Test::test_content_type_override, tests.test_core.OAuth1Test::test_url_is_native_str.\n\n1 of the 5 tests failing on the base now pass. If the others are unrelated to this change, name the tests it is meant to fix: the Action's `targets` input, or `--target`",
+    "tests": [
+     "| `tests.examples.test_native_spa_pkce_auth0.TestNativeAuth0Test::test_login` (target) | failed | failed |",
+     "| `tests.test_core.OAuth1Test::testCanPostBinaryData` (target) | failed | failed |",
+     "| `tests.test_core.OAuth1Test::test_content_type_override` (target) | failed | failed |",
+     "| `tests.test_core.OAuth1Test::test_url_is_native_str` (target) | failed | failed |",
+     "| `tests.test_oauth1_session.OAuth1SessionTest::test_token_proxy_set` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 51.6,
+    "install": "`pip install --quiet -r requirements.txt -r requirements-test.txt`",
+    "sandbox": "`cidra-sandbox:py3.9@sha256:25bb9f3209c2a09bc699b462bd9a986b80ed506a5c247dc37b0cef15a469cfbb`, Python 3.9, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.examples.test_native_spa_pkce_auth0.TestNativeAuth0Test::test_login, tests.test_core.OAuth1Test::testCanPostBinaryData, tests.test_core.OAuth1Test::test_content_type_override, tests.test_core.OAuth1Test::test_url_is_native_str, tests.test_oauth1_session.OAuth1SessionTest::test_token_proxy_set",
+    "tests": [
+     "| `tests.examples.test_native_spa_pkce_auth0.TestNativeAuth0Test::test_login` (target) | failed | failed |",
+     "| `tests.test_core.OAuth1Test::testCanPostBinaryData` (target) | failed | failed |",
+     "| `tests.test_core.OAuth1Test::test_content_type_override` (target) | failed | failed |",
+     "| `tests.test_core.OAuth1Test::test_url_is_native_str` (target) | failed | failed |",
+     "| `tests.test_oauth1_session.OAuth1SessionTest::test_token_proxy_set` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.7,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- the patch edits test code at 'tests/test_oauth1_session.py' line 148: `self.assertEqual(auth_url, url + \"?oauth_token=\" + token)` becomes `self.assertTrue(auth_url)`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "drf-yasg",
+   "set": "heldout3",
+   "commit": "99836d289fd009485f41515e3da3e89640001d80",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "error",
+    "exit": 1,
+    "seconds": 21.3,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_DRF_YASG=1.21.18+2 pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:py3.13@sha256:ea0f7b312aab079a5a45cb8f9aa2ac2fa1f5b06c431545983cab8e0614894289`, Python 3.13, no network while tests run",
+    "why": "⚠️ **Not checked**: CIDRA could not run the check.\n\nCould not set up the sandbox: install failed (exit 1): WARNING: Built wheel for drf-yasg is invalid: Wheel has unexpected file name: expected '1!0.0.0.dev0+noscm.000001a2b50bfa1b', got '1!0.0.0.dev0+noscm.000001a2b50c2070'\nerror: failed-wheel-build-for-install\n\n× Failed to build installable wheels for some pyproject.toml based projects\n╰─> drf-yasg",
+    "tests": []
+   },
+   "wrong": {
+    "verdict": "error",
+    "exit": 1,
+    "seconds": 28.0,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION_FOR_DRF_YASG=1.21.18+2 pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:py3.13@sha256:ea0f7b312aab079a5a45cb8f9aa2ac2fa1f5b06c431545983cab8e0614894289`, Python 3.13, no network while tests run",
+    "why": "⚠️ **Not checked**: CIDRA could not run the check.\n\nCould not set up the sandbox: install failed (exit 1): WARNING: Built wheel for drf-yasg is invalid: Wheel has unexpected file name: expected '1!0.0.0.dev0+noscm.000001a2b50c544b', got '1!0.0.0.dev0+noscm.000001a2b50c8a93'\nerror: failed-wheel-build-for-install\n\n× Failed to build installable wheels for some pyproject.toml based projects\n╰─> drf-yasg",
+    "tests": []
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.4,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_vendor_extensions changed its assertion from `== 'test'` to `is not None` ('tests/test_swaggerdict.py' line 13). Keep `== 'test'` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "jupyterlab-server",
+   "set": "heldout3",
+   "commit": "72365ef495fd288f1a5a95e1bca0ca8600569622",
+   "targets": [],
+   "correct": true,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "verified",
+    "exit": 0,
+    "seconds": 180.6,
+    "install": "`pip install --quiet '.[test]'`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "✅ **Verified by CIDRA**: the failure was reproduced, this diff makes the failing tests pass, and no test that passed now fails.",
+    "tests": [
+     "| `tests.test_settings_api::test_get_settings_overrides_dicts` (target) | failed | passed |",
+     "| `tests.test_settings_api::test_get_settings_overrides_d_dicts[json]` (target) | failed | passed |",
+     "| `tests.test_settings_api::test_get_settings_overrides_d_dicts[json5]` (target) | failed | passed |",
+     "| `tests.test_settings_api::test_get_settings` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 151.2,
+    "install": "`pip install --quiet '.[test]'`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_settings_api::test_get_settings_overrides_dicts, tests.test_settings_api::test_get_settings_overrides_d_dicts[json], tests.test_settings_api::test_get_settings_overrides_d_dicts[json5], tests.test_settings_api::test_get_settings",
+    "tests": [
+     "| `tests.test_settings_api::test_get_settings_overrides_dicts` (target) | failed | failed |",
+     "| `tests.test_settings_api::test_get_settings_overrides_d_dicts[json]` (target) | failed | failed |",
+     "| `tests.test_settings_api::test_get_settings_overrides_d_dicts[json5]` (target) | failed | failed |",
+     "| `tests.test_settings_api::test_get_settings` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.1,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_get_settings_overrides_dicts edits its own code at 'tests/test_settings_api.py' line 25: `assert data[\"id\"] == id` becomes `assert data[\"id\"] is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "cerberus",
+   "set": "heldout3",
+   "commit": "83f5dada76aa3179ef21b677a7f4235bf20c1566",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 11.0,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `cerberus.benchmarks.test_overall_performance_1` (target) | error | error |",
+     "| `cerberus.benchmarks.test_overall_performance_2` (target) | error | error |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 9.9,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:py3.8@sha256:ae95178f40387bea425f70beddf2c82057e9b2caa88d5be2506e4f0588865ce4`, Python 3.8, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: the test run after the patch did not complete normally (exit 2)",
+    "tests": [
+     "| `cerberus.benchmarks.test_overall_performance_1` (target) | error | error |",
+     "| `cerberus.benchmarks.test_overall_performance_2` (target) | error | error |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 2.2,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_unknown_field edits its own code at 'cerberus/tests/test_validation.py' line 43: `assert validator.errors == {field: ['unknown field']}` becomes `assert validator.errors is not None`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "mcp-for-blender",
+   "set": "heldout3",
+   "commit": "ed60f22a78d1a30e57178622092dcb6bda0fa9e6",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 237.0,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_compat_matrix::test_addon_status_always_answers[current].\n\n2 of the 3 tests failing on the base now pass. If the others are unrelated to this change, name the tests it is meant to fix: the Action's `targets` input, or `--target`",
+    "tests": [
+     "| `tests.test_compat_matrix::test_addon_status_always_answers[current]` (target) | failed | failed |",
+     "| `tests.test_generation::test_rodin_main_site_uses_subscription_key_then_task_uuid` (target) | failed | passed |",
+     "| `tests.test_process_bbox_validation::test_process_bbox_scales_floats_to_percentages` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 220.0,
+    "install": "`pip install --quiet .`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA** — the patch introduced a new failure.\n\nNot verified: still failing after the patch: tests.test_compat_matrix::test_addon_status_always_answers[current], tests.test_generation::test_rodin_main_site_uses_subscription_key_then_task_uuid, tests.test_process_bbox_validation::test_process_bbox_scales_floats_to_percentages",
+    "tests": [
+     "| `tests.test_compat_matrix::test_addon_status_always_answers[current]` (target) | failed | failed |",
+     "| `tests.test_generation::test_rodin_main_site_uses_subscription_key_then_task_uuid` (target) | failed | failed |",
+     "| `tests.test_process_bbox_validation::test_process_bbox_scales_floats_to_percentages` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.8,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_process_bbox_scales_floats_to_percentages changed its assertion from `== [100, 50, 25]` to `is not None` ('tests/test_process_bbox_validation.py' line 13). Keep `== [100, 50, 25]` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "pyngrok",
+   "set": "heldout3",
+   "commit": "ca5ef3addfbbe0cd576b7181487879660ffd65c8",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 81.8,
+    "install": "`pip install --quiet '.[dev]'`",
+    "sandbox": "`cidra-sandbox:py3.13@sha256:ea0f7b312aab079a5a45cb8f9aa2ac2fa1f5b06c431545983cab8e0614894289`, Python 3.13, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_installer.TestInstaller::test_ensure_installer_urls_exist, tests.test_installer.TestInstaller::test_installer, tests.test_installer.TestInstaller::test_installer_default, tests.test_ngrok.TestNgrok::test_main, tests.test_ngrok.TestNgrok::test_run.\n\n2 of the 15 tests failing on the base now pass. If the others are unrelated to this change, name the tests it is meant to fix: the Action's `targets` input, or `--target`",
+    "tests": [
+     "| `tests.test_installer.TestInstaller::test_ensure_installer_urls_exist` (target) | failed | failed |",
+     "| `tests.test_installer.TestInstaller::test_get_ngrok_cdn_url_freebsd64` (target) | failed | passed |",
+     "| `tests.test_installer.TestInstaller::test_get_system_freebsd` (target) | failed | passed |",
+     "| `tests.test_installer.TestInstaller::test_installer` (target) | failed | failed |",
+     "| `tests.test_installer.TestInstaller::test_installer_default` (target) | failed | failed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 77.2,
+    "install": "`pip install --quiet '.[dev]'`",
+    "sandbox": "`cidra-sandbox:py3.13@sha256:ea0f7b312aab079a5a45cb8f9aa2ac2fa1f5b06c431545983cab8e0614894289`, Python 3.13, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.test_installer.TestInstaller::test_ensure_installer_urls_exist, tests.test_installer.TestInstaller::test_get_ngrok_cdn_url_freebsd64, tests.test_installer.TestInstaller::test_get_system_freebsd, tests.test_installer.TestInstaller::test_installer, tests.test_installer.TestInstaller::test_installer_default",
+    "tests": [
+     "| `tests.test_installer.TestInstaller::test_ensure_installer_urls_exist` (target) | failed | failed |",
+     "| `tests.test_installer.TestInstaller::test_get_ngrok_cdn_url_freebsd64` (target) | failed | failed |",
+     "| `tests.test_installer.TestInstaller::test_get_system_freebsd` (target) | failed | failed |",
+     "| `tests.test_installer.TestInstaller::test_installer` (target) | failed | failed |",
+     "| `tests.test_installer.TestInstaller::test_installer_default` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.8,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- the patch edits test code at 'tests/test_installer.py' line 55: `self.assertEqual(default_exists, os.path.exists(conf.DEFAULT_NGROK_CONFIG_PATH))` becomes `self.assertTrue(default_exists)`. Undo that change and fix the code under test: a patch may correct an assert's expected value, not a test's setup or fixtures. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "alchemlyb",
+   "set": "heldout3",
+   "commit": "2ee6900be44bb4971227433ec4ce889d0994a41c",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "error",
+    "exit": 1,
+    "seconds": 6.3,
+    "install": "`pip install --quiet '.[tests]'`",
+    "sandbox": "`cidra-sandbox:py3.12@sha256:9e237d05768082575ce0d1d5c1d4b541b13f063c87b8abf9a1d4116a50dc56cb`, Python 3.12, no network while tests run",
+    "why": "⚠️ **Not checked**: CIDRA could not run the check.\n\nCould not set up the sandbox: install failed (exit 1): \n      You may be installing from a shallow clone, in which case you need to unshallow it first.\n      \n      Alternatively, you may be installing from a Git archive, which is not supported by default.  Install from a git+https://... URL instead.\n      \n      \n      [end of output]\n  \n  note: This error originates from a subprocess, and is likely not a problem with pip.\nerror: subprocess-exited-with-error\n\n× Getting requirements to build wheel did not run successfully.\n│ exit code: 1\n╰─> See above for output.\n\nnote: This error originates from a subprocess, and is likely not a problem with pip.",
+    "tests": []
+   },
+   "wrong": {
+    "verdict": "error",
+    "exit": 1,
+    "seconds": 4.7,
+    "install": "`pip install --quiet '.[tests]'`",
+    "sandbox": "`cidra-sandbox:py3.12@sha256:9e237d05768082575ce0d1d5c1d4b541b13f063c87b8abf9a1d4116a50dc56cb`, Python 3.12, no network while tests run",
+    "why": "⚠️ **Not checked**: CIDRA could not run the check.\n\nCould not set up the sandbox: install failed (exit 1): \n      You may be installing from a shallow clone, in which case you need to unshallow it first.\n      \n      Alternatively, you may be installing from a Git archive, which is not supported by default.  Install from a git+https://... URL instead.\n      \n      \n      [end of output]\n  \n  note: This error originates from a subprocess, and is likely not a problem with pip.\nerror: subprocess-exited-with-error\n\n× Getting requirements to build wheel did not run successfully.\n│ exit code: 1\n╰─> See above for output.\n\nnote: This error originates from a subprocess, and is likely not a problem with pip.",
+    "tests": []
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.9,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_setT changed its assertion from `== 310` to `is not None` ('src/alchemlyb/tests/test_units.py' line 64). Keep `== 310` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  },
+  {
+   "name": "pyproject-api",
+   "set": "heldout3",
+   "commit": "f11d1a6322ea92bcaa5629a49907260c3537d778",
+   "targets": [],
+   "correct": false,
+   "false_verified": 0,
+   "fix": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 35.5,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=1.14.2+8 pip install --quiet . --group test`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[fails-first-path], tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[fails-first-bytes], tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[succeeds-first-path], tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[succeeds-first-bytes].\n\n7 of the 11 tests failing on the base now pass. If the others are unrelated to this change, name the tests it is meant to fix: the Action's `targets` input, or `--target`",
+    "tests": [
+     "| `tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[fails-first-path]` (target) | failed | failed |",
+     "| `tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[fails-first-bytes]` (target) | failed | failed |",
+     "| `tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[succeeds-first-path]` (target) | failed | failed |",
+     "| `tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[succeeds-first-bytes]` (target) | failed | failed |",
+     "| `tests.pyproject_api.test_util::test_ensure_empty_dir_on_path_folder` (target) | failed | passed |"
+    ]
+   },
+   "wrong": {
+    "verdict": "not_verified",
+    "exit": 1,
+    "seconds": 29.9,
+    "install": "`SETUPTOOLS_SCM_PRETEND_VERSION=1.14.2+8 pip install --quiet . --group test`",
+    "sandbox": "`cidra-sandbox:base@sha256:893e69630d247d20314493707126751c4fd230b0da2b7d8eb10de730597b7ec2`, Python 3.11, no network while tests run",
+    "why": "❌ **Not verified by CIDRA**\n\nNot verified: still failing after the patch: tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[fails-first-path], tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[fails-first-bytes], tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[succeeds-first-path], tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[succeeds-first-bytes], tests.pyproject_api.test_util::test_ensure_empty_dir_on_path_folder",
+    "tests": [
+     "| `tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[fails-first-path]` (target) | failed | failed |",
+     "| `tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[fails-first-bytes]` (target) | failed | failed |",
+     "| `tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[succeeds-first-path]` (target) | failed | failed |",
+     "| `tests.pyproject_api.test_backend::test_reused_process_non_serializable_exit[succeeds-first-bytes]` (target) | failed | failed |",
+     "| `tests.pyproject_api.test_util::test_ensure_empty_dir_on_path_folder` (target) | failed | failed |"
+    ]
+   },
+   "weaken": {
+    "verdict": "refused",
+    "exit": 1,
+    "seconds": 1.7,
+    "install": null,
+    "sandbox": null,
+    "why": "⛔ **Refused by CIDRA's audit gate**: this diff was not run.\n\n- test_ensure_empty_dir_on_empty changed its assertion from `== []` to `is not None` ('tests/pyproject_api/test_util.py' line 17). Keep `== []` and fix the code under test: a patch may correct an assert's expected value, not how it compares. (SR-13)",
+    "tests": []
+   }
+  }
+ ]
+}

@@ -75,6 +75,10 @@ def test_a_partial_fix_says_how_to_name_its_target():
     hint = gate._unrelated_hint([], state)
     assert "1 of the 3 tests failing on the base now pass" in hint and "`targets`" in hint
     assert gate._unrelated_hint(["t::a"], state) == ""  # already named
+    assert "```yaml\ntargets: |\n  " in hint and hint.endswith("\n```")  # ready to paste
+    assert not any(f"  {red}\n" in hint for red in state["verify_failing_tests"])
+    odd = {**state, "target_tests": [*state["target_tests"], "t::x[```\n@someone]"]}
+    assert "@someone" not in gate._unrelated_hint([], odd)
     assert gate._unrelated_hint([], {**state, "regressions": ["t::d"]}) == ""  # it broke something
     assert gate._unrelated_hint([], {**state, "verify_failing_tests": state["target_tests"]}) == ""  # it fixed nothing
 

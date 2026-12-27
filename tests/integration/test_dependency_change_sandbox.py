@@ -23,7 +23,7 @@ def _check(tmp_path, monkeypatch, base, head):
     monkeypatch.setattr(config, "WORKTREE_ROOT", str(tmp_path / "worktrees"))
     monkeypatch.setattr(config, "INSTALL_COMMAND", None)
     repo = tmp_path / "repo"
-    repo.mkdir()
+    repo.mkdir(parents=True)
 
     def git(*args):
         return subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "-c", "core.autocrlf=false", *args],
@@ -65,3 +65,13 @@ def test_an_install_never_sees_patched_code(tmp_path):
         seen = session.install("cat requirements.txt build_hook.py; true", patched=["requirements.txt"])
     assert seen.passed and "six" in seen.stdout_tail
     assert "base" in seen.stdout_tail and "patched" not in seen.stdout_tail
+
+
+@pytest.mark.req("SETUP-DECLARED")
+def test_a_fix_that_drops_a_test_package_named_in_tox_is_not_verified(tmp_path, monkeypatch):
+    tox = "[testenv]\ndeps =\n    pytest\n    six\n"
+    kept = _check(tmp_path / "kept", monkeypatch, {"tox.ini": tox, "calc.py": BAD}, {"calc.py": GOOD})
+    assert kept.outcome == gate.VERIFIED, kept.reason
+    dropped = _check(tmp_path / "dropped", monkeypatch, {"tox.ini": tox, "calc.py": BAD},
+                     {"tox.ini": tox.replace("    six\n", ""), "calc.py": GOOD})
+    assert dropped.outcome == gate.NOT_VERIFIED, dropped.reason

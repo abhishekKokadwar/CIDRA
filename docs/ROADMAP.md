@@ -17,10 +17,12 @@ No paid model ran for any of this.
 | **`targets` input**: a pull request can name the tests it fixes when others already fail. | `test_check_pr.py`, `test_check_pr_sandbox.py` |
 | **The Action's own steps are tested**, in order, with only `gh` replaced. **A demo checks itself**: `bash examples/demo.sh` | `test_action_steps.py`, `test_demo.py` |
 
-**Unseen repositories.** With no configuration, automatic setup got all three verdicts right on 4 of 12
-and then 5 of 11 [held-out repositories](../eval/onboarding/README.md); without it the scores were 4 of 12
-and 2 of 11. Neither version verified a bad patch. This is still the weakest part of the beta: expect to
-set `install_command`, `test_command` or `targets` on more than half of new repositories.
+**Unseen repositories.** With no configuration CIDRA got all three verdicts right on 10 of 32
+[packages drawn at random from PyPI](../eval/onboarding/README.md) on first sight; the version before
+got 8. No version verified a bad patch. This is still the weakest part of the beta: expect to set
+`install_command`, `test_command` or `targets` once on most new repositories. With the current code 13
+of the 19 remaining misses share one cause: the fix works, but other tests are red before and after it.
+Pasting the `targets` block the verdict prints solved all 13.
 
 **Targeted context retrieval: not promoted.** On the 24 fixable corpus cases, the focused context
 shows the lines the project's own fix changes in 6 and the existing context in 10. The 6 are a
@@ -36,9 +38,10 @@ still holds: a wrong fix that no test catches is verified. In the benchmark belo
 
 **Next.**
 
-1. Make setup work without configuration on more repositories. w3lib, parsel and idna
-   name their test packages in `tox.ini` or the CI workflow, which CIDRA does not read yet.
-2. Collect verdicts from real pull requests on repositories nobody here chose.
+1. Move the quick start pin past `2cf3f03`, which does not read tox, nox, CI jobs or lock files yet.
+2. Decide how to treat tests that are red before and after a patch. Today one of them keeps a genuine
+   fix at "not verified" until `targets` is set. Any other rule changes what "verified" means.
+3. Collect verdicts from real pull requests on repositories nobody here chose.
 
 ## Model-free verifier benchmark
 

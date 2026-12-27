@@ -179,7 +179,8 @@ def _sandbox_log(run_id: str, source: str, sha: str) -> str:
     """
     from cidra.git_ops import git
     from cidra.nodes.checkout import prepare_checkout, remove_checkout
-    from cidra.nodes.environment import sandbox_install_command, sandbox_test_command, workflow_env, workflow_python
+    from cidra.nodes.environment import (declared_test_command, install_first_working, sandbox_install_commands, sandbox_test_command,
+                                         workflow_env, workflow_python)
     from cidra.sandbox.runner import Session
 
     try:
@@ -193,7 +194,7 @@ def _sandbox_log(run_id: str, source: str, sha: str) -> str:
         log.info("Running the tests in the sandbox to get the failure log...")
         python = workflow_python(tree)
         with Session(tree, python) as session:
-            installed = session.install(sandbox_install_command(
+            _, installed = install_first_working(session, sandbox_install_commands(
                 {"source_dir": str(tree), "repo_dir": source, "commit_sha": sha, "python_version": python}))
             if not installed.passed:
                 log.error("Installing dependencies failed (set CIDRA_INSTALL_COMMAND):\n%s",
@@ -201,7 +202,8 @@ def _sandbox_log(run_id: str, source: str, sha: str) -> str:
                 sys.exit(1)
             # The CI env the pipeline's reproduce step uses too: without it a test that
             # reads a CI variable fails only here, and the model reads a false failure.
-            result = session.run("test", sandbox_test_command({"ci_env": workflow_env(tree)}))
+            result = session.run("test", sandbox_test_command(
+                {"ci_env": workflow_env(tree), "test_command": declared_test_command(tree, {}) or ""}))
     except SystemExit:
         raise
     except Exception as e:  # noqa: BLE001 - no Docker, no image, not a git repo

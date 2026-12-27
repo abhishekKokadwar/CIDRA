@@ -6,6 +6,7 @@ before and after a patch, instead of only the FAILED lines that fit in the
 16 KB output tail, and the verdict is judged from it (KNOWN_GAPS G-25).
 """
 
+import re
 import xml.etree.ElementTree as ET
 from typing import Optional
 
@@ -89,3 +90,14 @@ def failures(report: Optional[dict[str, str]], log: str) -> list[str]:
         return [t for t, outcome in report.items() if outcome in ("failed", "error")]
     from cidra.nodes.ingest import failing_tests
     return failing_tests(log)
+
+
+def load_errors(log: str) -> str:
+    """Why pytest could not load the tests, and what to set, from its log; or ""."""
+    causes = list(dict.fromkeys(re.findall(r"(?m)^E\s+((?:\w+\.)*\w*(?:Error|Exception|NotFound|Configured): .{1,160})", log)))[:3]
+    if not causes:
+        return ""
+    advice = (". Add the missing package to the Action's `install_command`, or to CIDRA_INSTALL_COMMAND"
+              if any("No module named" in c for c in causes) else "")
+    # Quoted as code: the text is the repository's.
+    return f": {'; '.join('`' + c.replace('`', chr(39)) + '`' for c in causes)}{advice}"

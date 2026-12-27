@@ -124,11 +124,13 @@ FIX_CACHE_PATH = os.environ.get("CIDRA_FIX_CACHE", "cidra_fix_cache.json")
 RUN_HISTORY_PATH = os.environ.get("CIDRA_RUN_HISTORY", "cidra_run_history.jsonl")
 
 # Install and test commands. Set by whoever operates CIDRA (these variables, or
-# per run through the state); never assembled from LLM output or repo content.
+# per run through the state); never assembled from LLM output. Unset, the test command
+# gets the test folders the repository names (environment.declared_test_command).
 # The install command must be a `pip install ...`: the sandbox appends --target.
 # Unset: chosen per repository from the files it has (environment.detect_install).
 INSTALL_COMMAND = os.environ.get("CIDRA_INSTALL_COMMAND") or None
-TEST_COMMAND = os.environ.get("CIDRA_TEST_COMMAND") or "pytest -q 2>&1"
+DEFAULT_TEST_COMMAND = "pytest -q 2>&1"
+TEST_COMMAND = os.environ.get("CIDRA_TEST_COMMAND") or DEFAULT_TEST_COMMAND
 
 # Log isolation windows (lines around an error marker)
 LOG_LINES_BEFORE = 30
