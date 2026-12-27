@@ -1,5 +1,7 @@
 """The test packages a repository names outside its own metadata (cidra/sandbox/declared_deps.py)."""
 
+import json
+
 import pytest
 
 from cidra.nodes import environment
@@ -116,6 +118,8 @@ def test_the_installs_go_from_everything_to_the_least(tmp_path):
 
 
 class _Session:
+    without: frozenset = frozenset()
+
     def __init__(self, *results):
         self.results, self.ran = list(results), []
 
@@ -174,3 +178,18 @@ def test_the_locked_versions_are_tried_first(tmp_path):
     assert install_candidates(tree) == [f"{full} -c {limits.LOCKED}", full, "pip install --quiet ."]
     app = _tree(tmp_path / "app", {"Pipfile": "[packages]\nflask='*'\n"})
     assert install_candidates(app) == [f"pip install --quiet -r {limits.PROJECT_DEPS}", "true"]
+
+
+def test_a_workflow_expression_is_never_a_package(tmp_path):
+    """`${{ matrix.extra }}` once became a package called matrix.extra, which anyone could register."""
+    job = {"strategy": {"matrix": {"extra": ["cli", "excel"], "dep": ["evil"]}},
+           "steps": [{"run": "pip install -e .[${{ matrix.extra }}]\npip install ${{ matrix.dep }} six ${{inputs.name}}\npytest"}]}
+    _tree(tmp_path, {"pyproject.toml": "[project]\nname = 'a'\n[project.optional-dependencies]\ncli = ['click']\nexcel = ['openpyxl']\n",
+                     ".github/workflows/ci.yml": json.dumps({"jobs": {"t": job}})})
+    assert set(collect(tmp_path)) == {"click", "openpyxl", "six"}
+
+
+def test_the_imports_of_a_test_project_count(tmp_path):
+    _tree(tmp_path, {"pyproject.toml": "[project]\nname = 'a'\n[dependency-groups]\nall = ['dj-database-url', 'sphinx']\n",
+                     "testproj/settings.py": "import dj_database_url\n"})
+    assert set(collect(tmp_path)) == {"dj-database-url"}

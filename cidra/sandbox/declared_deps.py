@@ -338,8 +338,19 @@ def _workflows(repo: _Repo) -> list[str]:
             if not any(_RUNS_TESTS.search(r) for r in runs):
                 continue
             for line in "\n".join(runs).replace("\\\n", " ").splitlines():
-                out += _command(repo, line)
+                for known in _matrix_extras(line, job):
+                    # What GitHub would fill in is unknown here: `$` makes the word one that is skipped.
+                    out += _command(repo, re.sub(r"\$\{\{.*?\}\}", "$", known))
     return out
+
+
+def _matrix_extras(line: str, job: dict) -> list[str]:
+    """The line, once per literal value when it installs `.[${{ matrix.name }}]`."""
+    if not (ref := re.search(r"\[\$\{\{\s*matrix\.([\w-]+)\s*\}\}\]", line)):
+        return [line]
+    matrix = _table(job, "strategy", "matrix")
+    values = _strings(matrix.get(ref.group(1))) + [v for i in _list(matrix.get("include")) if isinstance(v := i.get(ref.group(1)), str)]
+    return [line.replace(ref.group(), f"[{v}]") for v in dict.fromkeys(values) if re.fullmatch(r"[\w,.-]+", v)] or [line]
 
 
 def _command(repo: _Repo, line: str) -> list[str]:
@@ -453,8 +464,10 @@ def _list(value: Any) -> list[dict]:
 
 
 def _test_files(root: pathlib.Path) -> str:
-    """The text of the test files, to see what they import and run."""
-    paths = [p for p in pathlib.Path(root).rglob("*.py") if p.name.startswith("test") or p.stem.endswith("_test") or p.name == "conftest.py"]
+    """The text of the test files, and of anything in a test folder, to see what they import and run."""
+    root = pathlib.Path(root)
+    paths = [p for p in root.rglob("*.py") if p.stem.endswith("_test") or p.name == "conftest.py"
+             or any(part.startswith("test") for part in p.relative_to(root).parts)]
     texts = []
     for path in sorted(paths)[:2000]:
         try:
@@ -478,7 +491,7 @@ def _imported(repo: _Repo) -> list[str]:
              for name in table for r in read(repo, str(name))]
     for line in lists:
         name = canonicalize_name(Requirement(line).name)
-        if name in repo.imports or _NOT_FOR_TESTS.match(name):
+        if name in repo.imports or _NOT_FOR_TESTS.match(name) or name.startswith("pytest-"):
             out.append(line)
     return out
 

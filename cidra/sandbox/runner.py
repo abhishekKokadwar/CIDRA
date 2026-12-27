@@ -28,6 +28,8 @@ import docker
 from docker.errors import DockerException, ImageNotFound, NotFound
 from docker.models.containers import Container
 from docker.models.networks import Network
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
 
 from cidra import config
 from cidra.sandbox import declared_deps, keyproxy, limits, link_source
@@ -295,6 +297,7 @@ class Session:
         self.image = limits.IMAGE
         self.image_id: Optional[str] = None
         self.container: Optional[Container] = None
+        self.without: set[str] = set()  # test packages that cannot be installed here
         self._patched = False  # a diff is applied on top of the pristine tree
 
     def __enter__(self) -> "Session":
@@ -358,7 +361,8 @@ class Session:
             for name, read in ((limits.TEST_DEPS, declared_deps.collect), (limits.PROJECT_DEPS, declared_deps.runtime),
                                (limits.LOCKED, declared_deps.locked)):
                 if name in command:
-                    listed = "".join(f"{r}\n" for r in read(self.source_dir, changed))
+                    listed = "".join(f"{r}\n" for r in read(self.source_dir, changed)
+                                     if name != limits.TEST_DEPS or canonicalize_name(Requirement(r).name) not in self.without)
                     installer.put_archive("/tmp", _file_tar(Path(name).name, listed.encode()))
             for path, data in changed.items():
                 if path.endswith(".py"):

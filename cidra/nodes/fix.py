@@ -498,7 +498,7 @@ def judge_verification(state: DebugState, run, report: dict[str, str] | None = N
     after = [] if run.timed_out or run.exit_code != 1 else junit.failures(report, run.stdout_tail + "\n" + run.stderr_tail)
     if not after:
         why = "timed out" if run.timed_out else f"exit {run.exit_code}"
-        return False, [], [], f"the test run after the patch did not complete normally ({why})"
+        return False, [], [], f"the test run after the patch did not complete normally ({why}){junit.load_errors(run.stdout_tail)}"
     before = state.get("repro_failing_tests") or []
     still_red = [t for t in targets if any(_same_test(t, a) for a in after)]
     regressions = [a for a in after if not any(_same_test(a, b) for b in before)]

@@ -6,6 +6,7 @@ clean copy, and verification. `cidra verify` and the check-PR Action mode call
 it; the pipeline's graph calls those nodes one by one.
 """
 
+import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Any, Optional
@@ -53,7 +54,7 @@ def check(source: str, sha: str, diff: str, targets: list[str],
     `targets` are the tests that must go from failing to passing."""
     from cidra.nodes.audit import audit_patch
     from cidra.nodes.checkout import prepare_checkout, remove_checkout
-    from cidra.nodes.environment import close_session, install_deps, prepare_sandbox, session_for, workflow_python
+    from cidra.nodes.environment import close_session, install_deps, prepare_sandbox, session_for, workflow_env, workflow_python
     from cidra.nodes.fix import verify_fix
     from cidra.nodes.reproduce import reproduce_once
 
@@ -62,7 +63,7 @@ def check(source: str, sha: str, diff: str, targets: list[str],
                   "ci_failing_tests": targets, "commit_sha": sha, "repo_dir": source, "fix_diff": diff}
     try:
         tree = prepare_checkout(run_id, source, sha)
-        state.update(source_dir=str(tree), python_version=workflow_python(tree))
+        state.update(source_dir=str(tree), python_version=workflow_python(tree), ci_env=workflow_env(tree))
         # Before any sandbox work: a refused diff is never run, whatever wrote it.
         state.update(audit_patch(state))
         if not state.get("patch_audit_ok"):
@@ -102,9 +103,14 @@ def check(source: str, sha: str, diff: str, targets: list[str],
 def _unrelated_hint(asked: list[str], state: Any) -> str:
     """What to do when the patch fixed some of the base's failures and nobody said
     which ones it was for: the rest may be old failures the sandbox cannot help."""
-    red = [t for t in state.get("target_tests") or [] if t in (state.get("verify_failing_tests") or [])]
-    fixed = len(state.get("target_tests") or []) - len(red)
+    every = state.get("target_tests") or []
+    red = [t for t in every if t in (state.get("verify_failing_tests") or [])]
+    now_pass = [t for t in every if t not in red]
+    fixed = len(now_pass)
     if asked or not red or not fixed or state.get("regressions"):
         return ""
+    # A block to paste. The ids are the repository's, so nothing in one may end the block.
+    listed = "\n".join(f"  {t}" for t in now_pass[:20] if not re.search(r"[`\r\n]", t))
     return (f".\n\n{fixed} of the {fixed + len(red)} tests failing on the base now pass. If the others are unrelated to "
-            "this change, name the tests it is meant to fix: the Action's `targets` input, or `--target`")
+            "this change, name the tests it is meant to fix: the Action's `targets` input, or `--target`"
+            + (f". The tests that now pass{' (the first 20)' if fixed > 20 else ''}:\n\n```yaml\ntargets: |\n{listed}\n```" if listed else ""))

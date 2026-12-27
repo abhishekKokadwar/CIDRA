@@ -13,13 +13,15 @@ import shlex
 import subprocess
 
 import yaml
+from packaging.requirements import Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
+from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
 from cidra import config
 from cidra.config import PRACTICE_REPO_DIR
 from cidra.git_ops import git
-from cidra.sandbox import declared_deps, limits
+from cidra.sandbox import declared_deps, declared_tests, limits
 from cidra.sandbox.runner import Session
 from cidra.state import DebugState, SandboxResult
 
@@ -152,7 +154,7 @@ def workflow_env(tree: pathlib.Path, workflow_file: str | None = None) -> dict[s
     # later wins). Narrow to the failing workflow's path if that ever misfires.
     files = _workflow_files(tree, workflow_file)
 
-    env: dict[str, str] = {}
+    env = declared_tests.tox_env(tree)  # often what CI runs; the workflow's own values win
 
     def take(block) -> None:
         if not isinstance(block, dict):
@@ -189,7 +191,9 @@ def env_prefix(state: DebugState, skip: frozenset = frozenset()) -> str:
     CIDRA-authored: names are validated and values quoted, so repo-supplied text is
     data, never shell syntax."""
     env = state.get("ci_env") or {}
-    pairs = [f"{k}={shlex.quote(str(v))}" for k, v in sorted(env.items()) if _ENV_NAME.match(k) and k not in skip]
+    # PYTHONPATH is added to: the sandbox's own is where the installed packages are.
+    pairs = [("PYTHONPATH=\"$PYTHONPATH\":" if k == "PYTHONPATH" else f"{k}=") + shlex.quote(str(v))
+             for k, v in sorted(env.items()) if _ENV_NAME.match(k) and k not in skip]
     return f"export {' '.join(pairs)}; " if pairs else ""
 
 
@@ -275,8 +279,9 @@ def install_candidates(tree: pathlib.Path, python: str | None = None) -> list[st
         # Installed as well as listed: its tests may run its command or read its version.
         if package and not re.search(r" \.( |$)", full):
             full += " ."
-        if "--hash" in (tree / "requirements.txt").read_text(encoding="utf-8", errors="replace"):
-            # pip takes such a file only on its own; the versions it pins are kept.
+        if re.search(r"--hash|(?m:^\s*(-e|--editable)\b)", (tree / "requirements.txt").read_text(encoding="utf-8", errors="replace")):
+            # pip takes hashes only on their own, and no editable project with --target.
+            # The file's packages and versions are kept.
             full = f"pip install --quiet{' .' if package else ''} -r {limits.PROJECT_DEPS}"
     tests = f" -r {limits.TEST_DEPS}" if declared_deps.collect(tree) else ""
     if tests:
@@ -318,7 +323,7 @@ def _project_install(tree: pathlib.Path, python: str | None) -> str:
 # Build plugins that read the version from git, and how each is told it without git.
 _VERSION_FROM_GIT = (
     (r"setuptools[-_]scm|hatch[-_]vcs|flit[-_]scm", "SETUPTOOLS_SCM_PRETEND_VERSION"),
-    (r"setuptools[-_]git[-_]versioning", "PKG-INFO"),
+    (r"setuptools[-_]git[-_]versioning|versioningit", "PKG-INFO"),
     (r"poetry[-_]dynamic[-_]versioning", "POETRY_DYNAMIC_VERSIONING_BYPASS"),
     (r"(?m)^\s*source\s*=\s*[\"']scm[\"']", "PDM_BUILD_SCM_VERSION"),
     (r"\bpbr\b", "PBR_VERSION"),
@@ -389,12 +394,30 @@ def install_first_working(session: Session, commands: list[str]) -> tuple[str, S
     for command in commands:
         result = session.install(command)
         first = first or (command, result)
+        # One test package that cannot be installed here must not cost the others.
+        while not result.passed and limits.TEST_DEPS in command and (bad := _uninstallable(session, command, result)):
+            session.without |= bad
+            result = session.install(command)
         # A missing version has one clear remedy; running on without the package would hide it.
         if result.passed or _NO_VERSION in (result.stderr_tail + "\n" + result.stdout_tail).lower().replace("setuptools_scm", "setuptools-scm"):
             return command, result
     if first is None:
         raise ValueError("no install command")
     return first
+
+
+def _uninstallable(session: Session, command: str, result: SandboxResult) -> set[str]:
+    """The test packages (never the project's own) that pip's errors blame for this failure."""
+    log = result.stderr_tail + "\n" + result.stdout_tail
+    if "metadata-generation-failed" in log:
+        # pip does not say whose metadata failed. Run aloud, it is the last package it collected.
+        aloud = session.install(command.replace(" --quiet", ""))
+        if last := re.findall(r"(?m)^\s*Collecting ([A-Za-z0-9][\w.-]*)", aloud.stdout_tail):
+            log += f"\nFailed to build {last[-1]}"
+    blamed: set[str] = {canonicalize_name(n) for n in re.findall(
+        r"(?:Failed building wheel for|No matching distribution found for|Failed to build|\u2570\u2500>) '?([A-Za-z0-9][\w.-]*)", log)}
+    wanted = {canonicalize_name(Requirement(r).name) for r in declared_deps.collect(session.source_dir)} if blamed else set()
+    return (blamed & wanted) - session.without
 
 
 _NO_VERSION = "setuptools-scm was unable to detect version"
@@ -410,6 +433,20 @@ def sandbox_test_command(state: DebugState) -> str:
     return (f"rm -f {limits.JUNIT}; export PYTEST_ADDOPTS={shlex.quote(addopts)}; "
             + env_prefix(state, skip=frozenset({"PYTEST_ADDOPTS"}))
             + (state.get("test_command") or config.TEST_COMMAND))
+
+
+def declared_test_command(tree: pathlib.Path, state: DebugState) -> str | None:
+    """The default test command with the folders the project's own CI names, or None to keep the
+    default: when the operator set one, or a test this run is about lies outside them."""
+    if config.TEST_COMMAND != config.DEFAULT_TEST_COMMAND or not (arguments := declared_tests.arguments(tree)):
+        return None
+    paths = [a.removesuffix(".py").replace("/", ".") for a in arguments if a != "-m" and (tree / a).exists()]
+    about = [*(state.get("ci_failing_tests") or []),
+             *(p for p in re.findall(r"(?m)^\+\+\+ b/(\S+)", state.get("fix_diff") or "") if re.search(r"(^|/)(test_[^/]*|[^/]*_test)\.py$", p))]
+    dotted = [t.partition("::")[0].removesuffix(".py").replace("/", ".") for t in about]
+    if paths and not all(any(f"{t}.".startswith(f"{p}.") for p in paths) for t in dotted):
+        return None
+    return f"pytest -q {shlex.join(arguments)} 2>&1"
 
 
 def prepare_sandbox(state: DebugState) -> dict:
@@ -430,7 +467,10 @@ def prepare_sandbox(state: DebugState) -> dict:
         session = _SESSIONS[run_id] = Session(source, state.get("python_version")).__enter__()
     except Exception as e:
         return {"env_ready": False, "analysis_error": f"sandbox unavailable: {e}"[:500]}
-    return {"image_tag": f"{session.image}@{session.image_id}"}
+    out = {"image_tag": f"{session.image}@{session.image_id}"}
+    if not state.get("test_command") and (command := declared_test_command(source, state)):
+        out["test_command"] = command
+    return out
 
 
 def install_deps(state: DebugState) -> dict:
@@ -445,8 +485,11 @@ def install_deps(state: DebugState) -> dict:
     out = {"env_ready": result.passed, "repro_results": [*state.get("repro_results", []), result],
            "install_command": command}
     if limits.TEST_DEPS in command:
-        out["test_packages"] = declared_deps.collect(pathlib.Path(state.get("source_dir") or PRACTICE_REPO_DIR))
-    if result.passed and command != commands[0]:
+        out["test_packages"] = {r: where for r, where in declared_deps.collect(
+            pathlib.Path(state.get("source_dir") or PRACTICE_REPO_DIR)).items() if canonicalize_name(Requirement(r).name) not in session.without}
+        if session.without:
+            out["setup_note"] = f"could not be installed, so tests that need them fail: {', '.join(sorted(session.without))}"
+    if result.passed and command != commands[0] and "setup_note" not in out:
         out["setup_note"] = "the first install CIDRA chose failed, so a simpler one ran; set the install command if tests lack a package"
     if not result.passed:
         # The most likely first failure on a new repository: say what went wrong (G-18).
